@@ -67,7 +67,7 @@ if(leg.includes(n))b+=`<circle cx="${x}" cy="${y}" r="9.5" fill="#ffc93833" stro
 return`<g data-n="${n}" tabindex="0">${sp?`<title>${SPECIAL}</title>`:''}${b}</g>`}).join('');
 $('map').innerHTML=h;
 $('rack').innerHTML=s.rack[0].map((v,i)=>`<button data-i="${i}" class="${sel===i?'sel':''}" title="${T[v][1]}: ${T[v][2]}" aria-label="${T[v][1]} ${v}">${tile(v,0)}</button>`).join('');
-$('draw').disabled=!(me&&mode==='play'&&s.res[0].length&&s.rack[0].length<8);$('skip').hidden=$('skip').disabled=!(me&&mode!=='play');
-$('msg').textContent=s.win!=null?(s.win?'Bilgisayar kazandı.':'Kazandın!'):!me?'Bilgisayar düşünüyor…':mode==='robot'?'Atılacak komşu rakibi seç.':sel!=null?T[s.rack[0][sel]][1]+': '+T[s.rack[0][sel]][2]:mode==='extra'?'Bir asker daha yerleştirebilirsin.':'Bir asker seç veya 2 asker çek.'};
+$('draw').disabled=!(me&&mode==='play'&&s.res[0].length&&s.rack[0].length<8);$('skip').hidden=$('skip').disabled=!(me&&mode!=='play'&&mode!=='extra');
+$('msg').textContent=s.win!=null?(s.win?'Bilgisayar kazandı.':'Kazandın!'):!me?'Bilgisayar düşünüyor…':mode==='robot'?'Atılacak komşu rakibi seç.':sel!=null?T[s.rack[0][sel]][1]+': '+T[s.rack[0][sel]][2]:mode==='extra'?'Bir asker daha yerleştir.':'Bir asker seç veya 2 asker çek.'};
 $('map').addEventListener('click',e=>{const g=e.target.closest('g[data-n]');if(g&&sel==null&&STAR.includes(+g.dataset.n))$('info').textContent=SPECIAL});
 render();

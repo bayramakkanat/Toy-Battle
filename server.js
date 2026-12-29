@@ -223,12 +223,22 @@ function turBitir(oda) {
       continue;
     }
     if (k.tur === 'kalp' && s.at[p].length && s.rack[p].length < 8) {
+      if (s.at[p].length === 1) {
+        const [v] = s.at[p].splice(0, 1);
+        s.rack[p].push(v);
+        s.geri = { p, v };
+        continue;
+      }
       oda.mode = 'kalp';
       return;
     }
     if (k.tur === 'kilit') {
       const acik = s.rack[1 - p].map((_, j) => j).filter(j => !engine.kapali(s, 1 - p, j));
       if (acik.length) {
+        if (acik.length === 1) {
+          s.kilit.push({ p: 1 - p, i: acik[0] });
+          continue;
+        }
         oda.mode = 'kilit';
         return;
       }
@@ -302,9 +312,16 @@ function hamleIsle(oda, koltuk, islem) {
         atilan = x;
       }
     }
+    const ts = v === 3 ? engine.targets(s, koltuk, n) : [];
     if (v === 2 && s.rack[koltuk].some((x, j) => !engine.kapali(s, koltuk, j) && engine.legal(s, koltuk, x).length)) {
       oda.mode = 'extra';
-    } else if (v === 3 && engine.targets(s, koltuk, n).length) {
+    } else if (ts.length) {
+      if (ts.length === 1) {
+        engine.zapAt(s, koltuk, ts[0]);
+        if (s.win != null) oda.mode = 'play';
+        else turBitir(oda);
+        return { olay: { tip: 'koy', p: koltuk, n, v, atilan, jumbo: ts[0] } };
+      }
       oda.mode = 'robot';
       s.from = n;
     } else {

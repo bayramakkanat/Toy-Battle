@@ -36,14 +36,15 @@ if(kalan>0){mode='bekle';sel=null;render();const g=gen;setTimeout(()=>g===gen&&e
 s.kuyruk=kuyrukTemizle(s,p);
 while(s.kuyruk.length){const k=s.kuyruk.shift();
 if(k.tur==='star'){if(s.rack[p].length<8&&s.res[p].length){draw(s,p,1);return end()}continue}
-if(k.tur==='kalp'&&s.at[p].length&&s.rack[p].length<8){if(!p){mode='kalp';return render()}const a=s.at[p],j=enIyiKalpSecimi(s,p);const[v]=a.splice(j,1);s.rack[p].push(v);s.geri={p,v};oyala(1700);return end()}
-if(k.tur==='kilit'){const acik=s.rack[1-p].map((_,j)=>j).filter(j=>!kapali(s,1-p,j));if(acik.length){if(!p){mode='kilit';return render()}s.kilit.push({p:0,i:acik[Math.random()*acik.length|0]})}}}
+if(k.tur==='kalp'&&s.at[p].length&&s.rack[p].length<8){if(!p&&s.at[p].length>1){mode='kalp';return render()}const a=s.at[p],j=p?enIyiKalpSecimi(s,p):0;const[v]=a.splice(j,1);s.rack[p].push(v);s.geri={p,v};oyala(1700);return end()}
+if(k.tur==='kilit'){const acik=s.rack[1-p].map((_,j)=>j).filter(j=>!kapali(s,1-p,j));if(acik.length){if(!p&&acik.length>1){mode='kilit';return render()}s.kilit.push({p:1-p,i:acik[Math.random()*acik.length|0]})}}}
 s.kilit=s.kilit.filter(k=>k.p!==p);s.turn=1-p;begin()}
 function place(i,n){const p=s.turn,v=put(s,p,i,n),h=s.st[n].length;sel=null;if(s.win!=null)return render();if(STAR.includes(n))s.kuyruk.push({tur:'star',n,h});if(KALP.includes(n))s.kuyruk.push({tur:'kalp',n,h});if(KILIT.includes(n))s.kuyruk.push({tur:'kilit',n,h});
 if(SESSIZ.includes(n))return end();
 if(v===5&&!p&&s.rack[1].length>1){mode='at';return render()}
 effect(s,p,v);
-if(v===2&&s.rack[p].some((x,j)=>!kapali(s,p,j)&&legal(s,p,x).length)){mode='extra'}else if(v===3&&targets(s,p,n).length){mode='robot';s.from=n}else return end();
+const ts=v===3?targets(s,p,n):[];
+if(v===2&&s.rack[p].some((x,j)=>!kapali(s,p,j)&&legal(s,p,x).length)){mode='extra'}else if(ts.length){if(!p&&ts.length===1)return zap(ts[0]);mode='robot';s.from=n}else return end();
 render();if(p){const g=gen;setTimeout(()=>g===gen&&bot(),Math.round(700*HIZ))}}
 function zap(n){zapAt(s,s.turn,n);if(s.win!=null)return render();end()}
 function bot(){const p=1;if(s.win!=null||s.turn!==p)return;
@@ -62,7 +63,7 @@ h+=P.map(([x,y],n)=>{const t=topOf(s,n),hq=HQ.indexOf(n),c=t?(t.p?'var(--bot)':'
 return`<g data-n="${n}" tabindex="0"><rect x="${x-6.5}" y="${y-6.5}" width="13" height="13" rx="${hq>-1?6.5:3}" fill="${c}" stroke="${leg.includes(n)?'var(--gold)':'var(--path)'}" stroke-width="${leg.includes(n)?2:.7}"/><text x="${x}" y="${y+2.5}" text-anchor="middle" font-size="7">${t?T[t.v][0]:hq>-1?'🏰':STAR.includes(n)?'⭐':''}</text>${t?`<text x="${x+5}" y="${y+5.5}" font-size="4" fill="#fff" text-anchor="middle">${t.v||'J'}</text>`:''}</g>`}).join('');
 $('map').innerHTML=h;
 $('rack').innerHTML=s.rack[0].map((v,i)=>`<button data-i="${i}" class="${sel===i?'sel':''}" title="${T[v][2]}" aria-label="${T[v][1]}">${T[v][0]}<small>${v||'J'}</small></button>`).join('');
-$('draw').disabled=!(me&&mode==='play'&&s.res[0].length&&s.rack[0].length<8);$('skip').disabled=!(me&&mode!=='play');
+$('draw').disabled=!(me&&mode==='play'&&s.res[0].length&&s.rack[0].length<8);$('skip').disabled=!(me&&mode!=='play'&&mode!=='extra');
 $('msg').textContent=s.win!=null?(s.win?'Bilgisayar kazandı.':'Kazandın!'):!me?'Bilgisayar düşünüyor…':mode==='robot'?'Atılacak komşu rakibi seç.':sel!=null?T[s.rack[0][sel]][1]+': '+T[s.rack[0][sel]][2]:mode==='extra'?'Bir asker daha yerleştirebilirsin.':'Bir asker seç veya 2 asker çek.'}
 $('rack').onclick=e=>{const b=e.target.closest('button');if(b&&s.turn===0&&s.win==null&&(mode==='play'||mode==='extra')&&!kapali(s,0,+b.dataset.i)){sel=+b.dataset.i;render()}};
 function tap(e){const g=e.target.closest('g');if(!g||s.turn||s.win!=null)return;const n=+g.dataset.n;if(mode==='robot'){if(targets(s,0,s.from).includes(n))zap(n)}else if(sel!=null&&legal(s,0,s.rack[0][sel]).includes(n))place(sel,n)}
@@ -70,4 +71,4 @@ $('map').onclick=tap;$('map').onkeydown=e=>{if(e.key==='Enter')tap(e)};
 $('draw').onclick=()=>{draw(s,0,2);end()};$('skip').onclick=end;$('new').onclick=start;
 start();
 </script>
-<script src="gorsel.js"></script><script src="harita.js"></script><script src="deste.js"></script><script src="ozel.js"></script><script src="arayuz.js"></script><script src="karo.js"></script><script src="menu.js"></script><script src="ses.js"></script><script src="botanim.js"></script><script src="yigin.js"></script><script src="madalya.js"></script><script src="takim.js"></script><script src="cila.js"></script><script src="online.js"></script></body></html>
+<script src="gorsel.js"></script><script src="harita.js"></script><script src="deste.js"></script><script src="ozel.js"></script><script src="arayuz.js"></script><script src="karo.js"></script><script src="menu.js"></script><script src="ses.js"></script><script src="botanim.js"></script><script src="yigin.js"></script><script src="madalya.js"></script><script src="takim.js"></script><script src="cila.js"></script><script src="online.js"></script><script src="mobil.js"></script></body></html>
