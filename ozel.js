@@ -32,7 +32,7 @@ let atilanUcan=false;
 function iskartaSirasi(p,sec){ // yazısız alan: üstte rakip (kırmızı), altta sen (mavi)
 const gecen=s.yeni?Date.now()-s.yeni.t:Infinity; // yeniden çizimde parlama kaldığı yerden sürer
 const taslar=s.at[p].map((v,i)=>[v,i]).sort((a,b)=>a[0]-b[0]).map(([v,i])=>{const yeni=s.yeni&&s.yeni.p===p&&s.yeni.i===i;
-const parlaMi=yeni&&p===0&&gecen<1700;
+const parlaMi=yeni&&!atilanUcan&&gecen<1700;
 return`<button ${yeni?'data-yeni="1" ':''}${parlaMi?`class="yeni" style="animation-delay:-${gecen}ms"`:yeni&&atilanUcan?'style="visibility:hidden"':''} ${!p&&sec?`data-i="${i}"`:'disabled'} title="${T[v][1]}" aria-label="${T[v][1]} ${v||'J'}">${tile(v,p)}</button>`}).join('');
 return`<div class="taslar ${p?'':'ben'}" aria-label="${p?'Rakibin ıskartası':'Senin ıskartan'}">${taslar}</div>`}
 
@@ -58,9 +58,35 @@ e.animate([
 {transform:`translate(${dx}px,${dy}px) scale(${hedefOlcek})`}]
 ,sure).onfinish=()=>{e.remove();atilanUcan=false;if(oyun===gen)render()}}
 
+let oncekiKilit=new Set(),oncekiKilitOyun=gen,sonAtZamani=0;
+function jumboPatlama(n){
+const mat=$('map')?.getScreenCTM();if(!mat||!P[n])return;
+const[x,y]=P[n],kose=new DOMPoint(x,y).matrixTransform(mat),r=10*mat.a;
+const h=document.createElement('div');
+h.style.cssText=`position:fixed;z-index:26;pointer-events:none;left:${kose.x-r}px;top:${kose.y-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;border:3px solid #ff6a5c;box-shadow:0 0 12px #ff6a5c`;
+document.body.append(h);
+h.animate([{transform:'scale(.55)',opacity:.95},{transform:'scale(1.65)',opacity:0}],{duration:Math.round(480*HIZ),easing:'ease-out'}).onfinish=()=>h.remove()}
+
+// Otomatik tekil XB-42 atışında da (rakipte 1 karo varken) aynı dönüp uçma animasyonunu oynat
+const eskiMagnetOzel=magnet;
+magnet=function(g,p,i){
+const otomatik=(g===s&&p===0&&!atilanUcan&&g.rack[1].length>0);
+const idx=otomatik?(i??0):0;
+const kaynak=otomatik?$('rakip').children[idx]:null;
+const rect=kaynak?kaynak.getBoundingClientRect():null;
+const v=otomatik?g.rack[1][idx]:null;
+const onceAt=g.at[1-p].length;
+if(otomatik&&rect&&rect.width>0)atilanUcan=true;
+eskiMagnetOzel(g,p,i);
+if(otomatik&&g.at[1].length>onceAt&&rect&&rect.width>0){
+const oyun=gen;
+requestAnimationFrame(()=>xbAtAnim(rect,v,oyun));
+}else if(atilanUcan&&g.at[1].length===onceAt){atilanUcan=false}};
+
 const temelCiz=render;
 render=function(){
 temelCiz();
+if(oncekiKilitOyun!==gen){oncekiKilitOyun=gen;oncekiKilit=new Set();sonAtZamani=0}
 const ben=s.turn===0&&s.win==null,sec=ben&&mode==='kalp';
 $('iskarta').classList.toggle('sec',sec);
 $('iskarta').innerHTML='<b>Iskarta</b>'+iskartaSirasi(1,sec)+iskartaSirasi(0,sec);
@@ -69,7 +95,20 @@ $('rakip').classList.toggle('sec-at',ben&&mode==='at');
 if(ben&&mode==='at')$('msg').textContent='Rakibin ıstakasından atılacak askeri seç.';
 if(sec)$('msg').textContent='Iskartadan geri alacağın askeri seç.';
 if(ben&&mode==='kilit')$('msg').textContent='Rakibin ıstakasından kilitlenecek askeri seç.';
-for(const k of s.kilit){const e=$(k.p?'rakip':'rack').children[k.i];if(e)e.classList.add('kilitli')}};
+const yeniKilit=new Set();
+for(const k of s.kilit){
+const key=`${k.p}-${k.i}`;yeniKilit.add(key);
+const e=$(k.p?'rakip':'rack').children[k.i];
+if(e){e.classList.add('kilitli');
+if(!oncekiKilit.has(key)){
+e.animate([{transform:'rotate(0deg) scale(1)'},{transform:'rotate(90deg) scale(1.22)',offset:.45},{transform:'rotate(180deg) scale(1)'}],{duration:Math.round(420*HIZ),easing:'ease-out'})}}}
+oncekiKilit=yeniKilit;
+if(s.son&&s.son.tur==='at'&&s.son.t&&s.son.t!==sonAtZamani&&Date.now()-s.son.t<1800){
+sonAtZamani=s.son.t;
+jumboPatlama(s.son.n);
+const t=s.son.p===0?'Jumbo: rakip asker atıldı.':'Jumbo: askerin atıldı.';
+$('info').textContent=t;
+setTimeout(()=>{if($('info').textContent===t)$('info').textContent=''},2400)}};
 
 $('iskarta').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b||mode!=='kalp'||s.turn)return;
 const[v]=s.at[0].splice(+b.dataset.i,1);s.rack[0].push(v);s.geri={p:0,v};oyala(1700);end()};
@@ -78,7 +117,5 @@ const i=[...$('rakip').children].indexOf(k);
 if(mode==='at'){const a=k.getBoundingClientRect(),v=s.rack[1][i],oyun=gen;atilanUcan=true;magnet(s,0,i);end();xbAtAnim(a,v,oyun);return}
 if(kapali(s,1,i))return;
 s.kilit.push({p:1,i});
-end();
-const hedefEl=$('rakip').children[i];
-if(hedefEl)hedefEl.animate([{transform:'rotate(0deg) scale(1)'},{transform:'rotate(90deg) scale(1.22)',offset:.45},{transform:'rotate(180deg) scale(1)'}],{duration:Math.round(420*HIZ),easing:'ease-out'})};
+end()};
 render();

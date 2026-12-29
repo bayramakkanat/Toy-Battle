@@ -33,9 +33,10 @@ TURNUVA.yildiz=[[[26.13,114.97]],[[75.53,115.3]],[[50.97,119.37],[51,124.7],[51.
 SAHIL.yildiz=[[[36.53,136.97]],[[38,106.9]],[[30.23,79.83],[30.17,84.63]],[[61.9,82.03]],[[70.07,106.17],[70,110.63]],[[38.2,58.3]],[[37.23,28.6]],[[69.7,55.1],[69.7,59.87]]];
 for(const h of[TURNUVA,SAHIL])h.yildiz=h.yildiz.map(l=>l.map(([x,y])=>[x,y-.13]));
 // Madalyon, haritanın kendi resmindeki bir yıldızdan kesilip büyütülür; sol şeritte de aynısı kullanılır.
+let mdlSeq=0;
 const madalyon=(x,y,r)=>{const m=HARITALAR[$('harita').value];
 if(!m||!m.img)return`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd21f" stroke="#46566a" stroke-width="${r*.25}"/>`;
-const[sx,sy]=m.ad==='sahil'?[37.23,28.47]:[50.87,37.64],R=1.38,id=`mdl-${m.ad}`;
+const[sx,sy]=m.ad==='sahil'?[37.23,28.47]:[50.87,37.64],R=1.38,id=`mdl-${m.ad}-${++mdlSeq}`;
 return`<g transform="translate(${x} ${y}) scale(${r/R}) translate(${-sx} ${-sy})"><clipPath id="${id}"><circle cx="${sx}" cy="${sy}" r="${R}"/></clipPath><image href="img/${m.img}" width="100" height="166.7" clip-path="url(#${id})"/></g>`};
 function bosYuvalar(){const m=HARITALAR[$('harita').value];
 return MED.map((list,i)=>list.map(([x,y],j)=>{

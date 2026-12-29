@@ -240,12 +240,19 @@
     }
     if (msg.tur === 'durum') {
       if (!ONLINE.aktif) return;
+      const onceRakipRect = (msg.olay && msg.olay.tip === 'koy' && msg.olay.v === 5 && msg.olay.atilan != null && msg.olay.p === 0 && $('rakip').children[0])
+        ? $('rakip').children[0].getBoundingClientRect()
+        : null;
       durumUygula(msg.durum, msg.mode);
       if (msg.olay && msg.olay.tip === 'koy' && msg.olay.v === 5 && msg.olay.atilan != null) {
         const benAttim = msg.olay.p === 0;
         const t = 'XB-42: ' + (benAttim ? 'rakibin' : 'senin') + ' elinden ' + T[msg.olay.atilan][0] + ' ' + T[msg.olay.atilan][1] + ' atıldı.';
         $('info').textContent = t;
         setTimeout(() => { if ($('info').textContent === t) $('info').textContent = ''; }, 3000);
+        if (benAttim && onceRakipRect && onceRakipRect.width > 0 && typeof xbAtAnim === 'function') {
+          const oyun = gen;
+          requestAnimationFrame(() => xbAtAnim(onceRakipRect, msg.olay.atilan, oyun));
+        }
       }
       if (s.win != null) {
         const o = s, kale = topOf(o, HQ[1 - o.win])?.p === o.win;

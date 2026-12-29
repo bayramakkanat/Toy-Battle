@@ -63,11 +63,13 @@ const cilaPlace = place;
 place = function(i, n) {
   const benMi = s.turn === 0;
   cilaPlace(i, n);
-  if (!benMi || !EFEKT.inis) return;
+  if (!benMi || !EFEKT.inis || window.ONLINE?.aktif) return;
   requestAnimationFrame(() => {
     const g = $('map').querySelector(`g[data-n="${n}"]`);
     const mat = $('map').getScreenCTM();
     if (!g || !mat) return;
+    g.style.transformBox = 'fill-box';
+    g.style.transformOrigin = 'center';
     g.animate([
       { transform: 'translateY(-4px) scale(1.08)' },
       { transform: 'translateY(0) scale(1)' }
@@ -109,16 +111,25 @@ function cilaKatman() {
   }
 
   // 2) Bir bölgeye sadece 1 üs kaldığında madalyalarını vurgula
-  if (EFEKT.kritik) R.forEach(([ns], i) => {
-    if (s.claim[i] != null) return;
-    const kritik = [0, 1].find(p => ns.filter(n => topOf(s, n)?.p === p).length === ns.length - 1);
-    if (kritik == null) return;
-    const renk = kritik ^ TAKIM ? '#ff6a5c' : '#ffd45c';
-    const yerler = MED[i] || [];
-    for (const [mx, my] of yerler) {
-      ek += `<circle class="kritik-halka" cx="${mx}" cy="${my}" r="2.8" fill="none" stroke="${renk}" stroke-width=".65"/>`;
+  if (EFEKT.kritik) {
+    let kEk = '';
+    R.forEach(([ns], i) => {
+      if (s.claim[i] != null) return;
+      const kritik = [0, 1].find(p => ns.filter(n => topOf(s, n)?.p === p).length === ns.length - 1);
+      if (kritik == null) return;
+      const renk = kritik ^ TAKIM ? '#ff6a5c' : '#ffd45c';
+      const yerler = MED[i] || [];
+      for (const [mx, my] of yerler) {
+        kEk += `<circle class="kritik-halka" cx="${mx}" cy="${my}" r="2.8" fill="none" stroke="${renk}" stroke-width=".65"/>`;
+      }
+    });
+    if (kEk) {
+      const t = window.ONLINE?.aktif && ONLINE.koltuk === 1
+        ? (ONLINE.harita === 'sahil' ? 'translate(0 166.7) scale(1 -1)' : 'rotate(180 50 83.35)')
+        : '';
+      ek += t ? `<g transform="${t}">${kEk}</g>` : kEk;
     }
-  });
+  }
 
   // 3) Son hamle halkası (2 kez parlar, sonra kaybolur)
   const sonGecen = s.son?.t ? Date.now() - s.son.t : Infinity;
