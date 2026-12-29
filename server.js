@@ -90,7 +90,11 @@ const server = http.createServer((req, res) => {
       return res.end('Not found');
     }
     const ext = path.extname(full).toLowerCase();
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+    const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' };
+    if (rel.startsWith('img/') || rel.startsWith('img\\')) {
+      headers['Cache-Control'] = 'public, max-age=86400';
+    }
+    res.writeHead(200, headers);
     fs.createReadStream(full).pipe(res);
   });
 });
