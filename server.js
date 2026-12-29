@@ -391,9 +391,10 @@ function odadanCikar(ws, bildirim = true) {
   ws.odaKod = null;
   ws.koltuk = null;
   if (!oda) return;
-  const diger = oda.oyuncular[1 - (oda.oyuncular[0] === ws ? 0 : 1)];
-  if (oda.oyuncular[0] === ws) oda.oyuncular[0] = null;
-  if (oda.oyuncular[1] === ws) oda.oyuncular[1] = null;
+  const idx = oda.oyuncular[0] === ws ? 0 : oda.oyuncular[1] === ws ? 1 : -1;
+  if (idx === -1) return;
+  const diger = oda.oyuncular[1 - idx];
+  oda.oyuncular[idx] = null;
   if (bildirim && diger) {
     diger.odaKod = null;
     diger.koltuk = null;
@@ -405,13 +406,18 @@ function odadanCikar(ws, bildirim = true) {
 const wss = new WebSocketServer({ server });
 
 wss.on('connection', ws => {
-  ws.isAlive = true;
-  ws.on('pong', () => { ws.isAlive = true; });
+  ws.missedPings = 0;
+  ws.on('pong', () => { ws.missedPings = 0; });
 
   ws.on('message', raw => {
+    ws.missedPings = 0;
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch { return hata(ws, 'Gecersiz mesaj.'); }
     if (!msg || typeof msg !== 'object') return;
+
+    if (msg.tur === 'ping') {
+      return gonder(ws, { tur: 'pong' });
+    }
 
     if (msg.tur === 'kur') {
       const istenen = kodTemizle(msg.kod);
@@ -420,7 +426,9 @@ wss.on('connection', ws => {
           return hata(ws, 'Oda kodu 1-12 harf/rakam olmali.');
         }
         const mevcut = odalar.get(istenen);
-        if (mevcut && mevcut.oyuncular[0] !== ws && mevcut.oyuncular[1] !== ws) {
+        if (mevcut && mevcut.oyuncular[0] && mevcut.oyuncular[0].readyState !== 1) {
+          odalar.delete(istenen);
+        } else if (mevcut && mevcut.oyuncular[0] !== ws && mevcut.oyuncular[1] !== ws) {
           return hata(ws, 'Bu oda kodu zaten kullaniliyor: ' + istenen);
         }
       }
@@ -440,7 +448,14 @@ wss.on('connection', ws => {
       if (!kodGecerliMi(kod)) return hata(ws, 'Gecerli bir oda kodu gir.');
       const oda = odalar.get(kod);
       if (!oda) return hata(ws, 'Oda bulunamadi: ' + kod);
-      if (oda.oyuncular[1]) return hata(ws, 'Bu oda dolu.');
+      if (oda.oyuncular[0] === ws) {
+        return hata(ws, 'Bu odayi zaten sen kurdun. Baska bir cihaz/sekmeden katil.');
+      }
+      if (!oda.oyuncular[0] || oda.oyuncular[0].readyState !== 1) {
+        odalar.delete(kod);
+        return hata(ws, 'Oda kurucusunun baglantisi kopmus. Yeni oda kurun.');
+      }
+      if (oda.oyuncular[1] && oda.oyuncular[1] !== ws) return hata(ws, 'Bu oda dolu.');
       odadanCikar(ws, false);
       oda.oyuncular[1] = ws;
       ws.odaKod = kod;
@@ -481,15 +496,15 @@ wss.on('connection', ws => {
 // Baglanti kontrolu ve eski odalari temizleme
 const pingTimer = setInterval(() => {
   wss.clients.forEach(ws => {
-    if (!ws.isAlive) return ws.terminate();
-    ws.isAlive = false;
+    ws.missedPings = (ws.missedPings || 0) + 1;
+    if (ws.missedPings > 2) return ws.terminate();
     ws.ping();
   });
   const simdi = Date.now();
   for (const [kod, oda] of odalar) {
     if (simdi - oda.updatedAt > 2 * 60 * 60 * 1000) odalar.delete(kod);
   }
-}, 30000);
+}, 25000);
 
 wss.on('close', () => clearInterval(pingTimer));
 

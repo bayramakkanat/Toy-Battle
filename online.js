@@ -77,7 +77,13 @@
     <div class="dizi" style="margin-top:14px"><button data-git="ana" id="on-geri">← Geri</button></div>`);
 
   let seciliHarita = 'turnuva';
+  let pingId = null;
   const durumYaz = (t) => { $('on-durum').textContent = t || ''; };
+  const pingDurdur = () => { if (pingId) { clearInterval(pingId); pingId = null; } };
+  const pingBaslat = () => {
+    pingDurdur();
+    pingId = setInterval(() => gonder({ tur: 'ping' }), 20000);
+  };
 
   function ekranLobi() {
     $('on-lobi').hidden = false;
@@ -114,6 +120,7 @@
       ONLINE.ws = ws;
       ws.onopen = () => {
         durumYaz('');
+        pingBaslat();
         hazir();
       };
       ws.onmessage = (e) => {
@@ -125,6 +132,7 @@
         durumYaz('Sunucuya bağlanılamadı.');
       };
       ws.onclose = () => {
+        pingDurdur();
         if (ONLINE.ws === ws) ONLINE.ws = null;
         if (ONLINE.aktif) {
           onlineKapat();
@@ -180,6 +188,7 @@
   }
 
   function mesajIsle(msg) {
+    if (msg.tur === 'pong') return;
     if (msg.tur === 'hata') {
       durumYaz(msg.mesaj || 'Bir hata oluştu.');
       return;
