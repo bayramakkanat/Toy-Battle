@@ -1,0 +1,332 @@
+// Toy Battle — Saf oyun kuralları, durum yardımcıları ve yapay zekâ değerlendirmesi
+// Hem tarayıcıda (index.html) hem Node.js testlerinde doğrudan çalışır.
+
+const T = [
+  ['🦆', 'Vakvak', 'Her rakibin üstüne konur, her rakip de onu kapatır'],
+  ['💀', 'Bay Kurukafa', '2 asker çek'],
+  ['🪖', 'Yüzbaşım', '1 asker daha yerleştir'],
+  ['🤖', 'Jumbo', 'Komşu bir rakip askeri at'],
+  ['🐒', 'Kanca', 'Bağlantı gerekmez (karargâh hariç)'],
+  ['👾', 'XB-42', 'Rakibin ıstakasından 1 askeri at'],
+  ['🦄', 'Gökkuşağı', '1 asker çek'],
+  ['🦖', 'Dino', 'Yeteneği yok']
+];
+
+const P = [[50,101],[28,86],[72,86],[14,69],[50,69],[86,69],[30,54],[70,54],[14,39],[50,39],[86,39],[28,22],[72,22],[50,7]];
+const E = '0-1 0-2 1-2 1-3 1-4 2-4 2-5 3-6 4-6 4-7 5-7 6-8 6-9 7-9 7-10 8-11 9-11 9-12 10-12 11-12 11-13 12-13'.split(' ').map(e => e.split('-').map(Number));
+const N = P.map((_, i) => E.filter(e => e.includes(i)).map(e => e[0] + e[1] - i));
+const R = [[[1,2,4],1],[[1,3,6,4],2],[[2,4,7,5],2],[[4,6,9,7],3],[[6,8,11,9],2],[[7,9,12,10],2],[[9,11,12],1]];
+const HQ = [0, 13];
+const STAR = [3, 5, 8, 10];
+let GOAL = 7, KALP = [], KILIT = [], SINIR = [], SESSIZ = [];
+let ZORLUK = 'normal', HIZ = 1; // HIZ: 1 normal, 0.55 hızlı
+
+const kapali = (g, p, i) => g.kilit.some(k => k.p === p && k.i === i);
+const topOf = (g, n) => g.st[n][g.st[n].length - 1];
+
+// Bir oyuncunun karargâhından kendi askerleriyle kesintisiz bağlı tüm komşu üsler
+function reach(g, p) {
+  const seen = new Set([HQ[p]]), q = [HQ[p]], out = new Set();
+  while (q.length) {
+    for (const m of N[q.shift()]) {
+      out.add(m);
+      if (!seen.has(m) && topOf(g, m)?.p === p) {
+        seen.add(m);
+        q.push(m);
+      }
+    }
+  }
+  return out;
+}
+
+// Karargâhtan hedef üsse giden en kısa bağlı yolun kenarları (vurgulama için)
+function reachPath(g, p, target) {
+  const prev = new Map([[HQ[p], null]]), q = [HQ[p]];
+  while (q.length) {
+    const u = q.shift();
+    for (const m of N[u]) {
+      if (m === target) {
+        const edges = [];
+        let cur = u, nxt = m;
+        while (cur != null) { edges.push([cur, nxt]); nxt = cur; cur = prev.get(cur); }
+        return edges;
+      }
+      if (!prev.has(m) && topOf(g, m)?.p === p) {
+        prev.set(m, u);
+        q.push(m);
+      }
+    }
+  }
+  return [];
+}
+
+function legal(g, p, v) {
+  const r = reach(g, p);
+  return P.map((_, n) => n).filter(n => {
+    if (SINIR.includes(n) && v > 0 && v < 4) return false;
+    if (n === HQ[p]) return false;
+    if (n === HQ[1 - p]) return r.has(n);
+    const t = topOf(g, n);
+    return (v === 4 || r.has(n)) && (!t || t.p === p || v === 0 || t.v === 0 || v > t.v);
+  });
+}
+
+function draw(g, p, k) {
+  while (k-- && g.rack[p].length < 8 && g.res[p].length) {
+    g.rack[p].push(g.res[p].pop());
+  }
+}
+
+function score(g, first) {
+  if (g.win != null) return;
+  for (const p of [first, 1 - first]) {
+    R.forEach(([ns, m], i) => {
+      if (g.claim[i] == null && ns.every(n => topOf(g, n)?.p === p)) {
+        g.claim[i] = p;
+        g.med[p] += m;
+      }
+    });
+    if (g.med[p] >= GOAL) { g.win = p; return; }
+  }
+}
+
+function kilitKaydir(kilit, p, idx) {
+  return kilit
+    .filter(k => !(k.p === p && k.i === idx))
+    .map(k => (k.p === p && idx < k.i ? { p: k.p, i: k.i - 1 } : k));
+}
+
+function put(g, p, i, n) {
+  g.kilit = kilitKaydir(g.kilit, p, i);
+  const v = g.rack[p].splice(i, 1)[0];
+  g.st[n].push({ p, v });
+  g.son = { n, p, tur: 'koy', t: Date.now() };
+  if (n === HQ[1 - p]) g.win = p;
+  else score(g, p);
+  return v;
+}
+
+const targets = (g, p, n) => N[n].filter(m => !HQ.includes(m) && topOf(g, m)?.p === 1 - p);
+
+function zapAt(g, p, n) {
+  const t = g.st[n].pop();
+  g.at[t.p].push(t.v);
+  g.son = { n, p, tur: 'at', t: Date.now() };
+  score(g, p);
+  return t;
+}
+
+function canActState(g, p) {
+  return (g.res[p].length && g.rack[p].length < 8) ||
+    g.rack[p].some((v, i) => !kapali(g, p, i) && legal(g, p, v).length);
+}
+
+// Özel üs kuyruğunu yerleştirme sırasıyla işle; kapatılan/atılan askerin etkisini atla
+function kuyrukTemizle(g, p) {
+  const gecerli = [];
+  for (const k of g.kuyruk) {
+    if (g.st[k.n].length === k.h && topOf(g, k.n)?.p === p) gecerli.push(k);
+  }
+  return gecerli;
+}
+
+function yeniOyun(baslayan = Math.random() < .5 ? 0 : 1) {
+  const g = {
+    at: [[], []],
+    kuyruk: [],
+    kilit: [],
+    st: P.map(() => []),
+    rack: [[], []],
+    res: [],
+    med: [0, 0],
+    claim: [],
+    win: null,
+    turn: baslayan,
+    son: null
+  };
+  for (const p of [0, 1]) {
+    const d = [];
+    for (let v = 0; v < 8; v++) d.push(v, v, v);
+    for (let i = d.length - 1; i > 0; i--) {
+      const j = Math.random() * (i + 1) | 0;
+      [d[i], d[j]] = [d[j], d[i]];
+    }
+    g.res[p] = d.slice(4);
+  }
+  draw(g, g.turn, 3);
+  draw(g, 1 - g.turn, 4);
+  return g;
+}
+
+// ---- Yapay zekâ değerlendirme ----
+function value(g, p, n) {
+  if (g.win === p) return 1e4;
+  if (g.win === 1 - p) return -1e4;
+  const o = 1 - p;
+  let x = (g.med[p] - g.med[o]) * 60;
+  const r = reach(g, o);
+  if (r.has(HQ[p]) && g.rack[o].length) x -= 500;
+  if (reach(g, p).has(HQ[o])) x += 120;
+  P.forEach((_, m) => {
+    const t = topOf(g, m);
+    if (t && !HQ.includes(m)) x += (t.p === p ? 1 : -1) * 8;
+  });
+  for (const [ns, m] of R) {
+    const c = ns.filter(k => topOf(g, k)?.p === p).length;
+    x += m * c * c / ns.length * 2;
+  }
+  if (KALP.includes(n) && g.at[p].length && g.rack[p].length < 8) x += 10 + (g.at[p].includes(0) ? 8 : Math.max(...g.at[p]) * 1.2);
+  if (KILIT.includes(n) && g.rack[o].length) x += 8;
+  if (STAR.includes(n) && g.res[p].length && g.rack[p].length < 8) x += 7;
+  return x + (p ? P[n][1] : -P[n][1]) * .3;
+}
+
+// Zor mod: rakibin elini görmez; açıkta olmayan taşlardan olasılık hesaplar
+function risk(g, n, v) {
+  const kalan = [3, 3, 3, 3, 3, 3, 3, 3];
+  g.st.forEach(y => y.forEach(t => { if (!t.p) kalan[t.v]--; }));
+  g.at[0].forEach(x => kalan[x]--);
+  const top = kalan.reduce((a, b) => a + b, 0) || 1;
+  const el = g.rack[0].length, r = reach(g, 0);
+  const ols = u => 1 - Math.pow(1 - kalan.reduce((a, c, w) => a + (w === 0 || u === 0 || w > u ? c : 0), 0) / top, el);
+  let x = r.has(n) ? ols(v) * 16 : 0;
+  if (v === 0) x += 10;
+  R.forEach(([ns, m], i) => {
+    if (g.claim[i] != null) return;
+    const eksik = ns.filter(k => topOf(g, k)?.p !== 0);
+    if (eksik.length === 1 && r.has(eksik[0])) {
+      const t = topOf(g, eksik[0]);
+      x += (t ? ols(t.v) : el ? 1 : 0) * m * 40;
+    }
+  });
+  return x;
+}
+
+// Jumbo (3) için en iyi hedef üssü ve kazanılan değer farkını bulur
+function enIyiJumboHedefi(g, p, from) {
+  const hs = targets(g, p, from);
+  if (!hs.length) return null;
+  if (ZORLUK === 'kolay') return { n: hs[Math.random() * hs.length | 0], skor: 0 };
+  const ileri = ZORLUK === 'zor' || ZORLUK === 'uzman';
+  let best = null;
+  for (const m of hs) {
+    const g2 = structuredClone(g);
+    const t = zapAt(g2, p, m);
+    let sc = value(g2, p, m) + t.v * 3;
+    if (ileri) {
+      // Rakip karargâh bağlantısını kesmek büyük avantaj
+      if (!reach(g2, 1 - p).has(HQ[p])) sc += ZORLUK === 'uzman' ? 28 : 15;
+    }
+    if (ZORLUK === 'uzman') sc -= uzmanKarsiTehdit(g2, p) * .5;
+    if (!best || sc > best.skor) best = { n: m, skor: sc };
+  }
+  return best;
+}
+
+// Uzman mod: rakibin elini görmeden kalan taş havuzundan karşı tehditleri ölçer
+function uzmanKarsiTehdit(g, p) {
+  const o = 1 - p;
+  const kalan = [3, 3, 3, 3, 3, 3, 3, 3];
+  g.st.forEach(y => y.forEach(t => { if (t.p === o) kalan[t.v]--; }));
+  g.at[o].forEach(x => kalan[x]--);
+  const top = kalan.reduce((a, b) => a + b, 0) || 1;
+  const el = g.rack[o].length;
+  const r = reach(g, o);
+  const ols = u => el ? 1 - Math.pow(1 - kalan.reduce((a, c, w) => a + (w === 0 || u === 0 || w > u ? c : 0), 0) / top, el) : 0;
+  let tehdit = 0;
+  // Kanca ile doğrudan bağlı olmayan kritik bölgeleri de kısmen hesaba kat
+  const kancaOls = el ? 1 - Math.pow(1 - kalan[4] / top, el) : 0;
+  R.forEach(([ns, m], i) => {
+    if (g.claim[i] != null) return;
+    const eksik = ns.filter(k => topOf(g, k)?.p !== o);
+    if (eksik.length === 1) {
+      const k = eksik[0], t = topOf(g, k);
+      const baz = t ? ols(t.v) : (el ? 1 : 0);
+      const erisim = r.has(k) ? 1 : (t && t.v >= 4 && t.v !== 0 ? 0 : kancaOls * .85);
+      tehdit += baz * erisim * m * (g.med[o] + m >= GOAL ? 160 : 52);
+    } else if (eksik.length === 2 && eksik.some(k => r.has(k))) {
+      tehdit += m * 6;
+    }
+  });
+  return tehdit;
+}
+
+// Uzman mod: Kalp üssünde ıskartadan duruma en çok katkı sağlayan askeri seçer
+function enIyiKalpSecimi(g, p) {
+  const a = g.at[p];
+  if (!a.length) return -1;
+  if (ZORLUK !== 'uzman') {
+    return a.includes(0) ? a.indexOf(0) : a.indexOf(Math.max(...a));
+  }
+  const goruldu = new Set();
+  let bestIdx = 0, bestSc = -Infinity;
+  a.forEach((v, idx) => {
+    if (goruldu.has(v)) return;
+    goruldu.add(v);
+    const g2 = structuredClone(g);
+    g2.at[p].splice(idx, 1);
+    g2.rack[p].push(v);
+    const yeniI = g2.rack[p].length - 1;
+    let sc = [18, 12, 16, 15, 13, 10, 7, 14][v];
+    for (const n of legal(g2, p, v)) {
+      const s2 = hamleSkoru(g2, p, yeniI, n, 1);
+      if (s2 > sc) sc = s2;
+    }
+    if (sc > bestSc) { bestSc = sc; bestIdx = idx; }
+  });
+  return bestIdx;
+}
+
+// Bir adımlık hamleyi değerlendir (Zor/Uzman modda Yüzbaşım + Jumbo + karşı tehdit dahil)
+function hamleSkoru(base, p, i, n, derinlik = 0) {
+  const g = structuredClone(base);
+  const v = put(g, p, i, n);
+  const sessiz = SESSIZ.includes(n);
+  const ileri = ZORLUK === 'zor' || ZORLUK === 'uzman';
+  let x = value(g, p, n);
+  if (g.win === p) return x;
+  if (!sessiz) {
+    x += [-25, 14, 12, targets(g, p, n).length * 20 - 4, 0, 12, 6, -6][v];
+    // Zor/Uzman mod: Jumbo'nun en iyi atışının gerçek tahta etkisini simüle et
+    if (ileri && v === 3) {
+      const j = enIyiJumboHedefi(g, p, n);
+      if (j) x = Math.max(x, j.skor + (ZORLUK === 'uzman' ? 10 : 8));
+    }
+    // Zor/Uzman mod: Yüzbaşım (2) için 1 seviye ileri bakıp en iyi ikinci hamleyi ekle
+    if (ileri && v === 2 && derinlik === 0) {
+      let best2 = -Infinity;
+      g.rack[p].forEach((v2, i2) => {
+        if (kapali(g, p, i2)) return;
+        for (const n2 of legal(g, p, v2)) {
+          const sc2 = hamleSkoru(g, p, i2, n2, 1);
+          if (sc2 > best2) best2 = sc2;
+        }
+      });
+      if (best2 > -Infinity) x = Math.max(x, best2 - 2);
+    }
+  }
+  if (ileri) x -= risk(g, n, v);
+  if (ZORLUK === 'uzman') {
+    x -= uzmanKarsiTehdit(g, p) * .6;
+    // Kritik taşları (Vakvak/Dino) gereksiz yere harcamaktan kaçın
+    if ((v === 0 || v === 7) && g.med[p] === base.med[p] && !reach(g, p).has(HQ[1 - p])) x -= (v === 0 ? 12 : 5);
+    return x + Math.random() * .6;
+  }
+  return x + Math.random() * 5;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    T, P, E, N, R, HQ, STAR,
+    setHarita(h) {
+      P.splice(0, P.length, ...h.P);
+      E.splice(0, E.length, ...h.E);
+      R.splice(0, R.length, ...h.R);
+      STAR.splice(0, STAR.length, ...h.STAR);
+      HQ.splice(0, 2, ...h.HQ);
+      N.splice(0, N.length, ...P.map((_, i) => E.filter(e => e.includes(i)).map(e => e[0] + e[1] - i)));
+      GOAL = h.GOAL; KALP = h.KALP || []; KILIT = h.KILIT || []; SINIR = h.SINIR || []; SESSIZ = h.SESSIZ || [];
+    },
+    kapali, topOf, reach, reachPath, legal, draw, score, kilitKaydir, put, targets, zapAt, canActState, kuyrukTemizle, yeniOyun, value, risk, enIyiJumboHedefi, enIyiKalpSecimi, uzmanKarsiTehdit, hamleSkoru, setZorluk(z) { ZORLUK = z; }
+  };
+}

@@ -1,0 +1,84 @@
+// Özel üsler: kalp (ıskartadan 1 asker al) ve kilit (rakibin 1 askerini kilitle)
+document.head.insertAdjacentHTML('beforeend',`<style>
+#iskarta{margin:8px 0;padding:6px 8px;border-radius:12px;background:#0006;border:2px solid #ffffff30;font-size:13px}
+#iskarta.sec{border:2px dashed #ffd45c}
+#iskarta>b{display:block;text-align:center;color:#ffd45c;margin-bottom:4px}
+#iskarta .taslar{display:flex;flex-wrap:wrap;gap:3px;align-content:center;min-height:44px;padding:3px;margin-top:4px;border-radius:8px;background:#c13b3233}
+#iskarta .taslar.ben{background:#2374c433}
+/* Istaka: sabit 8 yuvalı, asker çektikçe büyümez */
+#rack,#rakip{display:grid;box-sizing:border-box;gap:3px;background-image:linear-gradient(90deg,#0005 calc(100% - 3px),transparent 0);background-size:calc((100% + 3px)/8) 100%;background-origin:content-box;background-clip:content-box}
+#rack{grid-template-columns:repeat(8,minmax(0,1fr));align-content:center;width:100%;min-height:0;aspect-ratio:11/2;padding:6px}
+#rack button{width:100%;min-width:0;align-self:center}#rack button svg{display:block}
+#rakip{grid-template-columns:repeat(8,36px);width:max-content;min-height:0;height:62px;margin:0 auto;padding:6px;align-items:center}
+#iskarta button{width:32px;padding:0;background:none;box-shadow:none;border:0;opacity:1;cursor:default}
+#iskarta.sec button[data-i]{width:46px;cursor:pointer;filter:drop-shadow(0 0 5px #ffd45c)}#iskarta svg{width:100%;display:block}
+/* XB-42'nin attığı karo ıskartada 2 kez parlar (oyuncunun seçtiği rakip karosu hariç) */
+#iskarta button.yeni{position:relative;z-index:2;animation:parla 1.7s ease-in-out both}
+@keyframes parla{0%,100%{transform:none;filter:none}20%,70%{transform:scale(1.25);filter:drop-shadow(0 0 10px #ffd45c) brightness(1.35)}45%{transform:scale(1.1);filter:drop-shadow(0 0 3px #ffd45c)}}
+#rakip.sec{outline:3px solid #ffd45c}#rakip.sec span{cursor:pointer}
+#rakip.sec-at span{cursor:pointer;position:relative;border-radius:6px;transition:transform .15s,filter .15s;animation:tasParla 1.1s ease-in-out infinite}
+#rakip.sec-at span:hover{transform:translateY(-6px) scale(1.12);z-index:2;animation:none;filter:drop-shadow(0 0 10px #ffd45c) brightness(1.25)}
+#rakip.sec-kilit span:not(.kilitli){cursor:pointer;position:relative;border-radius:6px;transition:transform .15s,filter .15s;animation:kilitParla 1.1s ease-in-out infinite}
+#rakip.sec-kilit span:not(.kilitli):hover{transform:translateY(-6px) scale(1.12);z-index:2;animation:none;filter:drop-shadow(0 0 10px #7cc8ff) brightness(1.22)}
+#rakip.sec-kilit span.kilitli{cursor:not-allowed;opacity:.55}
+@keyframes tasParla{0%,100%{filter:drop-shadow(0 0 3px #ffd45c)}50%{filter:drop-shadow(0 0 10px #ffd45c) brightness(1.22)}}
+@keyframes kilitParla{0%,100%{filter:drop-shadow(0 0 3px #7cc8ff)}50%{filter:drop-shadow(0 0 10px #7cc8ff) brightness(1.2)}}
+#rack button.kilitli,#rakip span.kilitli{transform:rotate(180deg);filter:grayscale(1) brightness(.7);transition:transform .35s ease,filter .35s ease}
+</style>`);
+$('rakip').insertAdjacentHTML('afterend','<div id="iskarta" aria-label="Iskarta"></div>');
+
+// İki tarafın ıskartası hep görünür; sayıya göre sıralı. Kalp üssünde kendi taşların tıklanır.
+let atilanUcan=false;
+function iskartaSirasi(p,sec){ // yazısız alan: üstte rakip (kırmızı), altta sen (mavi)
+const gecen=s.yeni?Date.now()-s.yeni.t:Infinity; // yeniden çizimde parlama kaldığı yerden sürer
+const taslar=s.at[p].map((v,i)=>[v,i]).sort((a,b)=>a[0]-b[0]).map(([v,i])=>{const yeni=s.yeni&&s.yeni.p===p&&s.yeni.i===i;
+const parlaMi=yeni&&p===0&&gecen<1700;
+return`<button ${yeni?'data-yeni="1" ':''}${parlaMi?`class="yeni" style="animation-delay:-${gecen}ms"`:yeni&&atilanUcan?'style="visibility:hidden"':''} ${!p&&sec?`data-i="${i}"`:'disabled'} title="${T[v][1]}" aria-label="${T[v][1]} ${v||'J'}">${tile(v,p)}</button>`}).join('');
+return`<div class="taslar ${p?'':'ben'}" aria-label="${p?'Rakibin ıskartası':'Senin ıskartan'}">${taslar}</div>`}
+
+// XB-42 ile seçilen rakip karosu yerinde dönüp açılır, sonra ıskartadaki yerine uçar
+function xbAtAnim(a,v,oyun){
+const hedef=$('iskarta').querySelector('.taslar button[data-yeni]')||$('iskarta').querySelector('.taslar');
+if(!hedef)return;
+const b=hedef.getBoundingClientRect(),w=a.width,h=a.height;
+const e=document.createElement('div');
+e.style.cssText=`position:fixed;z-index:30;pointer-events:none;left:${a.left}px;top:${a.top}px;width:${w}px;height:${h}px;filter:drop-shadow(0 8px 12px #000a)`;
+e.innerHTML=tile(v,1,'width="100%" height="100%"');
+const kapak=document.createElement('div');kapak.style.cssText='position:absolute;inset:0';kapak.innerHTML=arka(1);e.append(kapak);
+document.body.append(e);
+const sure={duration:1400,easing:'ease-in-out'};
+const dx=b.left+b.width/2-(a.left+w/2),dy=b.top+b.height/2-(a.top+h/2);
+const hedefOlcek=hedef.matches('button')?b.width/w:32/w;
+kapak.animate([{opacity:1},{opacity:1,offset:.16},{opacity:0,offset:.16},{opacity:0}],{...sure,fill:'both'});
+e.animate([
+{transform:'translate(0,0) scale(1,1)'},
+{transform:'translate(0,-18px) scale(0,1.35)',offset:.16},
+{transform:'translate(0,-24px) scale(1.8,1.8)',offset:.32},
+{transform:'translate(0,-24px) scale(1.8,1.8)',offset:.62},
+{transform:`translate(${dx}px,${dy}px) scale(${hedefOlcek})`}]
+,sure).onfinish=()=>{e.remove();atilanUcan=false;if(oyun===gen)render()}}
+
+const temelCiz=render;
+render=function(){
+temelCiz();
+const ben=s.turn===0&&s.win==null,sec=ben&&mode==='kalp';
+$('iskarta').classList.toggle('sec',sec);
+$('iskarta').innerHTML='<b>Iskarta</b>'+iskartaSirasi(1,sec)+iskartaSirasi(0,sec);
+$('rakip').classList.toggle('sec-kilit',ben&&mode==='kilit');
+$('rakip').classList.toggle('sec-at',ben&&mode==='at');
+if(ben&&mode==='at')$('msg').textContent='Rakibin ıstakasından atılacak askeri seç.';
+if(sec)$('msg').textContent='Iskartadan geri alacağın askeri seç.';
+if(ben&&mode==='kilit')$('msg').textContent='Rakibin ıstakasından kilitlenecek askeri seç.';
+for(const k of s.kilit){const e=$(k.p?'rakip':'rack').children[k.i];if(e)e.classList.add('kilitli')}};
+
+$('iskarta').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b||mode!=='kalp'||s.turn)return;
+const[v]=s.at[0].splice(+b.dataset.i,1);s.rack[0].push(v);s.geri={p:0,v};oyala(1700);end()};
+$('rakip').onclick=e=>{const k=e.target.closest('span');if(!k||s.turn||(mode!=='kilit'&&mode!=='at'))return;
+const i=[...$('rakip').children].indexOf(k);
+if(mode==='at'){const a=k.getBoundingClientRect(),v=s.rack[1][i],oyun=gen;atilanUcan=true;magnet(s,0,i);end();xbAtAnim(a,v,oyun);return}
+if(kapali(s,1,i))return;
+s.kilit.push({p:1,i});
+end();
+const hedefEl=$('rakip').children[i];
+if(hedefEl)hedefEl.animate([{transform:'rotate(0deg) scale(1)'},{transform:'rotate(90deg) scale(1.22)',offset:.45},{transform:'rotate(180deg) scale(1)'}],{duration:Math.round(420*HIZ),easing:'ease-out'})};
+render();
