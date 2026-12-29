@@ -67,21 +67,84 @@ h.style.cssText=`position:fixed;z-index:26;pointer-events:none;left:${kose.x-r}p
 document.body.append(h);
 h.animate([{transform:'scale(.55)',opacity:.95},{transform:'scale(1.65)',opacity:0}],{duration:Math.round(480*HIZ),easing:'ease-out'}).onfinish=()=>h.remove()}
 
-// Otomatik tekil XB-42 atışında da (rakipte 1 karo varken) aynı dönüp uçma animasyonunu oynat
+// Jumbo ile atılan asker haritadaki üssünden kalkıp ıskartaya süzülerek uçar
+function jumboUcAnim(n,v,p,oyun){
+const mat=$('map')?.getScreenCTM();if(!mat||!P[n]){atilanUcan=false;return}
+const[x,y]=P[n];
+const kose=new DOMPoint(x-7.2,y-11).matrixTransform(mat),w=14.4*mat.a,h=19.2*mat.d;
+let hedef=$('iskarta')?.querySelectorAll('.taslar')[p?0:1]?.querySelector('button[data-yeni]')||$('iskarta')?.querySelectorAll('.taslar')[p?0:1];
+let b=hedef?hedef.getBoundingClientRect():null;
+if(!b||b.width===0){
+hedef=$('deste')?.querySelector(`button[data-isk-p="${p}"]`);
+b=hedef?hedef.getBoundingClientRect():null;
+}
+if(!b||b.width===0){atilanUcan=false;return}
+const e=document.createElement('div');
+e.style.cssText=`position:fixed;z-index:30;pointer-events:none;left:${kose.x}px;top:${kose.y}px;width:${w}px;height:${h}px;filter:drop-shadow(0 0 12px #ff6a5c)`;
+e.innerHTML=tile(v,p,'width="100%" height="100%"');
+document.body.append(e);
+const dx=b.left+(hedef.matches('button[data-yeni]')?b.width/2:Math.min(b.width/2,28))-(kose.x+w/2),dy=b.top+b.height/2-(kose.y+h/2);
+const hedefOlcek=hedef.matches('button[data-yeni]')?b.width/w:Math.max(.35,Math.min(.9,34/w));
+e.animate([
+{transform:'translate(0,0) scale(1)',opacity:1},
+{transform:'translate(0,-18px) scale(1.28)',opacity:1,offset:.28},
+{transform:`translate(${dx}px,${dy}px) scale(${hedefOlcek})`,opacity:.95}],
+{duration:Math.round(900*HIZ),easing:'ease-in-out'}).onfinish=()=>{e.remove();atilanUcan=false;if(oyun==null||oyun===gen)render()}}
+
+// Gerçek oyundaki her Jumbo atışında (elle, otomatik veya bot) uçuş animasyonunu oynat
+const eskiZapAtOzel=zapAt;
+zapAt=function(g,p,n){
+const t=eskiZapAtOzel(g,p,n);
+if(g===s&&t){
+g.yeni={p:t.p,i:g.at[t.p].length-1,t:Date.now()};
+atilanUcan=true;
+const oyun=gen;
+requestAnimationFrame(()=>jumboUcAnim(n,t.v,t.p,oyun));
+}
+return t};
+
+// Rakip/bot XB-42 ile oyuncunun elinden kart attığında o kart ıstakadan ıskartaya süzülerek uçar
+function xbBenAtAnim(a,v,oyun){
+if(!a||a.width===0){atilanUcan=false;return}
+let hedef=$('iskarta')?.querySelector('.taslar.ben button[data-yeni]')||$('iskarta')?.querySelector('.taslar.ben');
+let b=hedef?hedef.getBoundingClientRect():null;
+if(!b||b.width===0){
+hedef=$('deste')?.querySelector('button[data-isk-p="0"]');
+b=hedef?hedef.getBoundingClientRect():null;
+}
+if(!b||b.width===0){atilanUcan=false;return}
+const w=a.width,h=a.height;
+const e=document.createElement('div');
+e.style.cssText=`position:fixed;z-index:30;pointer-events:none;left:${a.left}px;top:${a.top}px;width:${w}px;height:${h}px;filter:drop-shadow(0 0 12px #ff6a5c)`;
+e.innerHTML=tile(v,0,'width="100%" height="100%"');
+document.body.append(e);
+const dx=b.left+(hedef.matches('button[data-yeni]')?b.width/2:Math.min(b.width/2,28))-(a.left+w/2),dy=b.top+b.height/2-(a.top+h/2);
+const hedefOlcek=hedef.matches('button[data-yeni]')?b.width/w:Math.max(.35,Math.min(.9,34/w));
+e.animate([
+{transform:'translate(0,0) scale(1)',opacity:1},
+{transform:'translate(0,-20px) scale(1.3)',opacity:1,offset:.3},
+{transform:`translate(${dx}px,${dy}px) scale(${hedefOlcek})`,opacity:.95}],
+{duration:Math.round(950*HIZ),easing:'ease-in-out'}).onfinish=()=>{e.remove();atilanUcan=false;if(oyun==null||oyun===gen)render()}}
+
+// Otomatik tekil XB-42 atışında da (rakipte 1 karo varken) ve rakip XB-42 atışında da uçuş animasyonunu oynat
 const eskiMagnetOzel=magnet;
 magnet=function(g,p,i){
-const otomatik=(g===s&&p===0&&!atilanUcan&&g.rack[1].length>0);
-const idx=otomatik?(i??0):0;
-const kaynak=otomatik?$('rakip').children[idx]:null;
+const benAttimOtomatik=(g===s&&p===0&&!atilanUcan&&g.rack[1].length>0);
+const rakipAtti=(g===s&&p===1&&!atilanUcan&&g.rack[0].length>0);
+const secIdx=(i!=null?i:(rakipAtti?(Math.random()*g.rack[0].length|0):0));
+const kaynak=benAttimOtomatik?$('rakip').children[secIdx]:(rakipAtti?$('rack').children[secIdx]:null);
 const rect=kaynak?kaynak.getBoundingClientRect():null;
-const v=otomatik?g.rack[1][idx]:null;
+const v=benAttimOtomatik?g.rack[1][secIdx]:(rakipAtti?g.rack[0][secIdx]:null);
 const onceAt=g.at[1-p].length;
-if(otomatik&&rect&&rect.width>0)atilanUcan=true;
-eskiMagnetOzel(g,p,i);
-if(otomatik&&g.at[1].length>onceAt&&rect&&rect.width>0){
+if((benAttimOtomatik||rakipAtti)&&rect&&rect.width>0)atilanUcan=true;
+eskiMagnetOzel(g,p,rakipAtti?secIdx:i);
+if(benAttimOtomatik&&g.at[1].length>onceAt&&rect&&rect.width>0){
 const oyun=gen;
 requestAnimationFrame(()=>xbAtAnim(rect,v,oyun));
-}else if(atilanUcan&&g.at[1].length===onceAt){atilanUcan=false}};
+}else if(rakipAtti&&g.at[0].length>onceAt&&rect&&rect.width>0){
+const oyun=gen;
+requestAnimationFrame(()=>xbBenAtAnim(rect,v,oyun));
+}else if(atilanUcan&&g.at[1-p].length===onceAt){atilanUcan=false}};
 
 const temelCiz=render;
 render=function(){

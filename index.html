@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 html{background:#172a44}body:not(.hazir){visibility:hidden}
-:root{--bg:#dfe9d8;--ink:#1d2b24;--card:#fff;--path:#b99b6b;--me:#1967b3;--bot:#c13b32;--gold:#f2b705;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+:root{--bg:#dfe9d8;--ink:#1d2b24;--card:#fff;--path:#b99b6b;--me:#1967b3;--bot:#c13b32;--gold:#f2b705;color-scheme:light;box-sizing:border-box;padding:0 0 env(safe-area-inset-bottom,0)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16231d;--ink:#eaf2e6;--card:#24362d;--path:#86714d;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#16231d;--ink:#eaf2e6;--card:#24362d;--path:#86714d;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
@@ -44,7 +44,7 @@ if(SESSIZ.includes(n))return end();
 if(v===5&&!p&&s.rack[1].length>1){mode='at';return render()}
 effect(s,p,v);
 const ts=v===3?targets(s,p,n):[];
-if(v===2&&s.rack[p].some((x,j)=>!kapali(s,p,j)&&legal(s,p,x).length)){mode='extra'}else if(ts.length){if(!p&&ts.length===1)return zap(ts[0]);mode='robot';s.from=n}else return end();
+if(v===2&&s.rack[p].some((x,j)=>!kapali(s,p,j)&&legal(s,p,x).length)){mode='extra'}else if(ts.length){if(!p&&ts.length===1){const hedef=ts[0],g=gen;mode='bekle';render();setTimeout(()=>{if(g===gen&&s.win==null)zap(hedef)},Math.round(420*HIZ));return}mode='robot';s.from=n}else return end();
 render();if(p){const g=gen;setTimeout(()=>g===gen&&bot(),Math.round(700*HIZ))}}
 function zap(n){zapAt(s,s.turn,n);if(s.win!=null)return render();end()}
 function bot(){const p=1;if(s.win!=null||s.turn!==p)return;

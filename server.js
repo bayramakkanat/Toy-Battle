@@ -73,7 +73,9 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
     return res.end('ok');
   }
-  const rel = rawUrl === '/' ? 'index.html' : decodeURIComponent(rawUrl).replace(/^\/+/, '');
+  let cozulen;
+  try { cozulen = decodeURIComponent(rawUrl); } catch { res.writeHead(400); return res.end('Bad request'); } // bozuk adres sunucuyu cokertmesin
+  const rel = rawUrl === '/' ? 'index.html' : path.posix.normalize('/' + cozulen.replace(/\\/g, '/')).slice(1);
   const full = path.resolve(ROOT, rel);
   if (!full.startsWith(ROOT + path.sep) && full !== ROOT) {
     res.writeHead(403);
@@ -187,6 +189,7 @@ function olayCevir(oda, koltuk, olay) {
   const out = { ...olay };
   if (out.p != null) out.p = mP(out.p);
   if (out.n != null) out.n = mN(out.n);
+  if (out.jumbo != null) out.jumbo = mN(out.jumbo);
   return out;
 }
 
@@ -433,7 +436,7 @@ wss.on('connection', ws => {
         }
       }
       odadanCikar(ws, false);
-      const harita = HARITALAR[msg.harita] ? msg.harita : 'turnuva';
+      const harita = Object.hasOwn(HARITALAR, msg.harita) ? msg.harita : 'turnuva';
       const kod = istenen || kodUret();
       const oda = { kod, harita, oyuncular: [ws, null], s: null, mode: 'play', sonBaslayan: null, updatedAt: Date.now() };
       odalar.set(kod, oda);

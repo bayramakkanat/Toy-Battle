@@ -1,20 +1,20 @@
 // Ana menü, harita seçimi, görselli rehber, istatistik ve oyun sonu ekranı
 document.head.insertAdjacentHTML('beforeend',`<style>
 #harita{display:none}
-.ekran{box-sizing:border-box;width:100%;height:100vh;max-width:100%;max-height:100vh;margin:0;border:0;padding:24px 16px;overflow:auto;color:#eef6ff;text-align:center;background:linear-gradient(#0e1a2cd9,#172a44f2),url(img/turnuva2.jpg) center/cover}
+.ekran{box-sizing:border-box;width:100%;height:100vh;height:100dvh;max-width:100%;max-height:100dvh;margin:0;border:0;padding:16px;overflow-x:hidden;overflow-y:auto;color:#eef6ff;text-align:center;background:linear-gradient(#0e1a2cd9,#172a44f2),url(img/turnuva2.jpg) center/cover}
 .kutu{width:100%;max-width:720px;margin:auto}
 .ekran[open]{display:flex;flex-direction:column} /* margin:auto ile dikey ve yatay ortalar; uzun sayfa yine kayar */
-@media(min-width:1200px) and (min-height:900px){#ana .kutu,#sec .kutu,#ayar .kutu,#son .kutu{zoom:1.25}}
-.ekran h2{font:900 clamp(30px,6vw,54px) 'Trebuchet MS',sans-serif;color:#ffd45c;text-shadow:0 4px 0 #9a6500,0 8px 20px #000a;margin:12px 0 20px}
+@media(min-width:1200px) and (min-height:920px){#ayar .kutu,#son .kutu{zoom:1.15}}
+.ekran h2{font:900 clamp(30px,6vw,54px) 'Trebuchet MS',sans-serif;color:#ffd45c;text-shadow:0 4px 0 #9a6500,0 8px 20px #000a;margin:8px 0 14px}
 .ekran h3{color:#ffd45c;margin:22px 0 8px}
-.dizi{display:flex;flex-direction:column;gap:12px;max-width:300px;margin:auto}.dizi button{font-size:19px;padding:13px}
+.dizi{display:flex;flex-direction:column;gap:10px;max-width:300px;margin:auto}.dizi button{font-size:19px;padding:13px}
 .ekran .altin{background:linear-gradient(#ffe27a,#f2ad0c);box-shadow:0 4px 0 #9a6500}
-.vitrin{display:flex;justify-content:center;align-items:center;gap:14px;margin:0 auto 24px}
-.vitrin span{width:clamp(84px,17vh,160px);filter:drop-shadow(0 10px 14px #000a)}.vitrin span:nth-child(1){transform:rotate(-8deg)}.vitrin span:nth-child(2){width:clamp(100px,21vh,195px)}.vitrin span:nth-child(3){transform:rotate(8deg)}
+.vitrin{display:flex;justify-content:center;align-items:center;gap:14px;margin:0 auto 14px}
+.vitrin span{width:clamp(78px,15vh,145px);filter:drop-shadow(0 10px 14px #000a)}.vitrin span:nth-child(1){transform:rotate(-8deg)}.vitrin span:nth-child(2){width:clamp(92px,19vh,175px)}.vitrin span:nth-child(3){transform:rotate(8deg)}
 .vitrin svg{display:block;width:100%}
-.kunye{margin-top:26px;font-size:13px;line-height:1.6;opacity:.75}
-.haritalar{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
-.haritalar button{width:210px;padding:8px}.haritalar img{display:block;width:100%;height:300px;object-fit:cover;border-radius:8px;margin-bottom:6px}
+.kunye{margin-top:16px;font-size:13px;line-height:1.5;opacity:.75}
+.haritalar{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.haritalar button{width:210px;padding:8px}.haritalar img{display:block;width:100%;height:clamp(210px,36vh,300px);object-fit:cover;border-radius:8px;margin-bottom:6px}
 .satir{display:flex;gap:14px;align-items:center;text-align:left;background:#0006;border-radius:14px;padding:10px;margin:8px 0}
 .satir>span{width:72px;flex:none}.satir svg{display:block;width:100%;border-radius:8px}
 /* Oyun ekranı: geniş ekranda taş alanı ve ıstaka daha büyük */

@@ -16,10 +16,10 @@
     #isk-modal .isk-bos{opacity:.75;margin:10px 0 16px}
 
     @media (max-width: 799px), (max-aspect-ratio: 1/1) {
-      main{display:flex;flex-direction:column;gap:0;max-width:520px;padding:6px 8px}
-      main>.ust{order:1;margin:2px 0 4px}
+      main{display:flex;flex-direction:column;gap:0;max-width:520px;padding:2px 8px 6px}
+      main>.ust{order:1;margin:0 0 4px}
       main>#score{order:2}
-      main>#map{order:3;width:100%;max-height:58vh;margin:2px auto;object-fit:contain}
+      main>#map{order:3;width:100%;max-height:62vh;margin:0 auto 2px;object-fit:contain}
       main>#msg{order:4;margin:4px 0 2px;font-size:15px}
       main>#info{order:5;margin:0;min-height:18px;font-size:14px}
       main>#rack{order:6;margin:4px 0 6px}

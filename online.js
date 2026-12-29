@@ -7,7 +7,9 @@
     kod: null,
     koltuk: 0,
     harita: 'turnuva',
-    bekle: false
+    bekle: false,
+    takim: 0,
+    sessizAyril: false
   };
   window.ONLINE = ONLINE;
 
@@ -174,7 +176,7 @@
   }
 
   function onlineKapat() {
-    ONLINE.aktif = false;
+    if (ONLINE.aktif) { ONLINE.aktif = false; takimSec(ONLINE.takim); } // kendi takım rengi tercihi geri gelsin
     ONLINE.kod = null;
     ONLINE.koltuk = 0;
     ONLINE.bekle = false;
@@ -224,6 +226,7 @@
       return;
     }
     if (msg.tur === 'basla') {
+      if (!ONLINE.aktif) ONLINE.takim = TAKIM;
       ONLINE.aktif = true;
       ONLINE.kod = msg.kod;
       ONLINE.koltuk = msg.koltuk;
@@ -265,7 +268,40 @@
       const onceRakipRect = (msg.olay && msg.olay.tip === 'koy' && msg.olay.v === 5 && msg.olay.atilan != null && msg.olay.p === 0 && $('rakip').children[0])
         ? $('rakip').children[0].getBoundingClientRect()
         : null;
+      let onceBenRect = null, onceBenV = null;
+      if (msg.olay && s) {
+        const atilanV = msg.olay.tip === 'at' && msg.olay.p === 0
+          ? msg.olay.v
+          : (msg.olay.tip === 'koy' && msg.olay.v === 5 && msg.olay.atilan != null && msg.olay.p === 1 ? msg.olay.atilan : null);
+        if (atilanV != null) {
+          const idx = s.rack[0].indexOf(atilanV);
+          const el = idx >= 0 ? $('rack').children[idx] : $('rack').children[0];
+          if (el) { onceBenRect = el.getBoundingClientRect(); onceBenV = atilanV; }
+        }
+      }
+      const jumboN = msg.olay ? (msg.olay.tip === 'jumbo' ? msg.olay.n : (msg.olay.jumbo != null ? msg.olay.jumbo : null)) : null;
+      const onceJumbo = (jumboN != null && s && s.st[jumboN] && s.st[jumboN].length)
+        ? { n: jumboN, ...s.st[jumboN][s.st[jumboN].length - 1] }
+        : null;
+      if (onceJumbo && typeof jumboUcAnim === 'function') {
+        msg.durum.yeni = { p: onceJumbo.p, i: msg.durum.at[onceJumbo.p].length - 1, t: Date.now() };
+        if (typeof atilanUcan !== 'undefined') atilanUcan = true;
+      }
+      if (onceBenRect && onceBenV != null && typeof xbBenAtAnim === 'function') {
+        if (typeof atilanUcan !== 'undefined') atilanUcan = true;
+      }
       durumUygula(msg.durum, msg.mode);
+      if (onceJumbo && typeof jumboUcAnim === 'function') {
+        const oyun = gen;
+        requestAnimationFrame(() => jumboUcAnim(onceJumbo.n, onceJumbo.v, onceJumbo.p, oyun));
+      }
+      if (onceBenRect && onceBenV != null && typeof xbBenAtAnim === 'function') {
+        const oyun = gen;
+        requestAnimationFrame(() => xbBenAtAnim(onceBenRect, onceBenV, oyun));
+        const t = 'XB-42: senin elinden ' + T[onceBenV][0] + ' ' + T[onceBenV][1] + ' atıldı.';
+        $('info').textContent = t;
+        setTimeout(() => { if ($('info').textContent === t) $('info').textContent = ''; }, 3000);
+      }
       if (msg.olay && msg.olay.tip === 'koy' && msg.olay.v === 5 && msg.olay.atilan != null) {
         const benAttim = msg.olay.p === 0;
         const t = 'XB-42: ' + (benAttim ? 'rakibin' : 'senin') + ' elinden ' + T[msg.olay.atilan][0] + ' ' + T[msg.olay.atilan][1] + ' atıldı.';
@@ -302,6 +338,7 @@
       return;
     }
     if (msg.tur === 'ayrildi') {
+      if (ONLINE.sessizAyril) { ONLINE.sessizAyril = false; return; } // yeni oyun açıldı, menüye dönme
       onlineKapat();
       git('ana');
     }
@@ -343,6 +380,17 @@
   };
   $('on-iptal').onclick = () => { gonder({ tur: 'ayril' }); onlineKapat(); ekranLobi(); durumYaz(''); };
   $('on-cik').onclick = () => { gonder({ tur: 'ayril' }); onlineKapat(); git('ana'); };
+
+  // Online oyundayken bilgisayara karsi yeni oyun acilirsa once odadan cik
+  const eskiHaritaKur = haritaKur;
+  haritaKur = function (m) {
+    if (ONLINE.aktif || ONLINE.kod) {
+      ONLINE.sessizAyril = true;
+      gonder({ tur: 'ayril' });
+      onlineKapat();
+    }
+    return eskiHaritaKur(m);
+  };
 
   // Online modda oyun aksiyonlarini sunucuya yonlendir
   const eskiPlace = place;

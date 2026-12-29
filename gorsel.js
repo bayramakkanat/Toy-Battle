@@ -13,7 +13,9 @@ button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #56748
 #rack button{width:54px;padding:0;background:none;box-shadow:none;transition:transform .15s}
 #rack button:hover{transform:translateY(-4px)}#rack button svg{width:100%}#rack .sel{background:none;transform:translateY(-9px);filter:drop-shadow(0 0 7px #ffd45c)}
 #msg,#info{text-align:center}.key{font-size:13px;text-align:center;margin:4px;opacity:.85}
+g[data-n]:focus:not(:focus-visible){outline:none}
 g[data-n]:focus-visible{outline:2px solid #ffd45c}
+g[data-n],#map{-webkit-tap-highlight-color:transparent;user-select:none}
 </style>`);
 const ART=[];
 var TUR=false,IMG='',MED=[],TAKIM=0; // TAKIM: oyuncunun rengi (0 mavi, 1 kırmızı)
