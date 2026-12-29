@@ -78,6 +78,7 @@
 
   let seciliHarita = 'turnuva';
   let pingId = null;
+  let bekleyenIsler = [];
   const durumYaz = (t) => { $('on-durum').textContent = t || ''; };
   const pingDurdur = () => { if (pingId) { clearInterval(pingId); pingId = null; } };
   const pingBaslat = () => {
@@ -109,39 +110,60 @@
       hazir();
       return;
     }
+    if (ONLINE.ws && ONLINE.ws.readyState === WebSocket.CONNECTING) {
+      bekleyenIsler.push(hazir);
+      durumYaz('Sunucuya bağlanılıyor…');
+      return;
+    }
     const url = wsUrl();
     if (!url) {
       durumYaz('Online mod için oyunu sunucudan açmalısın (node server.js → http://localhost:3000).');
       return;
     }
+    bekleyenIsler = [hazir];
     durumYaz('Sunucuya bağlanılıyor…');
     try {
       const ws = new WebSocket(url);
       ONLINE.ws = ws;
       ws.onopen = () => {
+        if (ONLINE.ws !== ws) return;
         durumYaz('');
         pingBaslat();
-        hazir();
+        const isler = bekleyenIsler;
+        bekleyenIsler = [];
+        isler.forEach(fn => fn());
       };
       ws.onmessage = (e) => {
         let msg;
         try { msg = JSON.parse(e.data); } catch { return; }
-        mesajIsle(msg);
+        try {
+          mesajIsle(msg);
+        } catch (err) {
+          console.error('Online mesaj hatasi:', err);
+          if (!$('online').open) git('online');
+          durumYaz('Hata: ' + (err?.message || err));
+        }
       };
       ws.onerror = () => {
         durumYaz('Sunucuya bağlanılamadı.');
       };
-      ws.onclose = () => {
+      ws.onclose = (ev) => {
         pingDurdur();
         if (ONLINE.ws === ws) ONLINE.ws = null;
+        bekleyenIsler = [];
         if (ONLINE.aktif) {
           onlineKapat();
           git('online');
-          durumYaz('Sunucu bağlantısı koptu.');
+          durumYaz(`Sunucu bağlantısı koptu (${ev.code}).`);
+        } else if (ONLINE.kod) {
+          ONLINE.kod = null;
+          ekranLobi();
+          durumYaz(`Bağlantı koptu (${ev.code}). Tekrar dene.`);
         }
       };
-    } catch {
-      durumYaz('Bağlantı başlatılamadı.');
+    } catch (err) {
+      bekleyenIsler = [];
+      durumYaz('Bağlantı başlatılamadı: ' + (err?.message || err));
     }
   }
 
