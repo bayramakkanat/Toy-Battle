@@ -24,6 +24,8 @@ body main>#rakip{order:2}
 body.online main>#map{max-height:max(320px,min(62vh,calc(100dvh - 402px)))}
 body .ust{gap:4px;flex-wrap:nowrap}body .ust button:not([hidden]){width:44px;min-width:44px;height:48px}
 body main>#deste{gap:18px;margin:4px 0}
+/* Yeteneği atla: alt satırın sağ boşluğuna biner, sayfaya yükseklik eklemez (negatif üst boşluk = yükseklik + alt boşluk) */
+body main>#skip{order:9;align-self:flex-end;position:relative;z-index:2;box-sizing:border-box;width:calc(50% - 68px);min-width:0;height:48px;margin:-60px 0 12px;padding:0 6px;font-size:13px;line-height:1.15;white-space:normal}
 body main>#deste button{width:var(--k);height:calc(var(--k)*1.333 + 12px)}
 body main>#deste button svg,body .isk-kutu .isk-yuva{width:var(--k)}
 body #rakip{grid-template-columns:repeat(8,var(--k));height:auto;margin:2px auto}
