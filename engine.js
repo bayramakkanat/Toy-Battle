@@ -315,6 +315,160 @@ function hamleSkoru(base, p, i, n, derinlik = 0) {
   return x + Math.random() * 5;
 }
 
+// ---- Uzman arama: aday hamleyi oyna, rakibin olası eline göre en iyi cevabını dene ----
+// Dönüş: { i, n } yerleştir ya da { cek: true }. tekrar: Yüzbaşım sonrası ikinci yerleştirme
+const uzmanHamle = (() => {
+  const GUC = [18, 12, 16, 15, 13, 10, 7, 14];
+  // Binlerce maç denemesiyle seçilen ağırlıklar; sureMs: bir karar için üst süre
+  const A = { madalya: 100, bolge: 8, el: 20, aday: 7, ornek: 12, sureMs: 700, on: 8, tehdit: 400 };
+  const kopya = g => ({ at: [g.at[0].slice(), g.at[1].slice()], kuyruk: g.kuyruk.slice(), kilit: g.kilit.slice(), st: g.st.map(y => y.slice()), rack: [g.rack[0].slice(), g.rack[1].slice()], res: [g.res[0].slice(), g.res[1].slice()], med: g.med.slice(), claim: g.claim.slice(), win: g.win, turn: g.turn, son: null });
+  const karistir = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // Hile yok: rakibin eli ve destelerin sırası açıkta olmayan taşlardan rastgele dağıtılır
+  function varsay(g, p) {
+    const s = kopya(g);
+    for (const q of [0, 1]) {
+      const kalan = [3, 3, 3, 3, 3, 3, 3, 3];
+      g.st.forEach(y => y.forEach(t => { if (t.p === q) kalan[t.v]--; }));
+      g.at[q].forEach(v => kalan[v]--);
+      if (q === p) g.rack[q].forEach(v => kalan[v]--);
+      const havuz = karistir(kalan.flatMap((c, v) => Array(Math.max(c, 0)).fill(v)));
+      if (q !== p) s.rack[q] = havuz.splice(0, g.rack[q].length);
+      s.res[q] = havuz.slice(0, g.res[q].length);
+    }
+    return s;
+  }
+
+  // Konumun p için değeri. siraBende: sıradaki hamle p'nin mi
+  function puan(g, p, siraBende) {
+    if (g.win != null) return g.win === p ? 1e4 : -1e4;
+    const o = 1 - p;
+    let x = (g.med[p] - g.med[o]) * A.madalya;
+    for (const [i, [ns, m]] of R.entries()) {
+      if (g.claim[i] != null) continue;
+      let a = 0, b = 0;
+      for (const k of ns) { const t = topOf(g, k); if (t) t.p === p ? a++ : b++; }
+      x += m * (a * a - b * b) / ns.length * A.bolge;
+    }
+    g.st.forEach(y => { const t = y[y.length - 1]; if (t) x += (t.p === p ? 1 : -1) * GUC[t.v] * .2; });
+    for (const q of [p, o]) {
+      const isaret = q === p ? 1 : -1;
+      g.rack[q].forEach(v => { x += isaret * (A.el + GUC[v] * .5); });
+      const r = reach(g, q);
+      x += isaret * r.size * 2;
+      if (r.has(HQ[1 - q]) && g.rack[q].length) x += isaret * ((q === p) === siraBende ? 3000 : A.tehdit);
+    }
+    return x;
+  }
+
+  function turBitir(g, p) {
+    g.kuyruk = kuyrukTemizle(g, p);
+    while (g.kuyruk.length) {
+      const k = g.kuyruk.shift();
+      if (k.tur === 'star') draw(g, p, 1);
+      else if (k.tur === 'kalp' && g.at[p].length && g.rack[p].length < 8) {
+        let j = 0;
+        g.at[p].forEach((v, i) => { if (GUC[v] > GUC[g.at[p][j]]) j = i; });
+        g.rack[p].push(g.at[p].splice(j, 1)[0]);
+      } else if (k.tur === 'kilit') {
+        const a = g.rack[1 - p].map((_, j) => j).filter(j => !kapali(g, 1 - p, j));
+        if (a.length) g.kilit.push({ p: 1 - p, i: a[Math.random() * a.length | 0] });
+      }
+    }
+    g.kilit = g.kilit.filter(k => k.p !== p);
+  }
+
+  // Bir yerleştirmeyi etkileriyle birlikte oynar ve turu bitirir
+  function oyna(g, p, i, n, derin) {
+    const v = put(g, p, i, n);
+    if (g.win != null) return g;
+    const h = g.st[n].length;
+    if (STAR.includes(n)) g.kuyruk.push({ tur: 'star', n, h });
+    if (KALP.includes(n)) g.kuyruk.push({ tur: 'kalp', n, h });
+    if (KILIT.includes(n)) g.kuyruk.push({ tur: 'kilit', n, h });
+    if (!SESSIZ.includes(n)) {
+      if (v === 1) draw(g, p, 2);
+      if (v === 6) draw(g, p, 1);
+      if (v === 5 && g.rack[1 - p].length) {
+        const j = Math.random() * g.rack[1 - p].length | 0;
+        const x = g.rack[1 - p].splice(j, 1)[0];
+        g.kilit = kilitKaydir(g.kilit, 1 - p, j);
+        g.at[1 - p].push(x);
+      }
+      if (v === 3) {
+        let en = null;
+        for (const m of targets(g, p, n)) {
+          const g2 = kopya(g);
+          zapAt(g2, p, m);
+          const sc = puan(g2, p, false);
+          if (!en || sc > en.sc) en = { sc, g2 };
+        }
+        if (en) g = en.g2;
+        if (g.win != null) return g;
+      }
+      if (v === 2 && derin < 1) {
+        const e = enIyiCevap(g, p, derin + 1);
+        if (e) return e;
+      }
+    }
+    turBitir(g, p);
+    return g;
+  }
+
+  // p için tek turluk en iyi sonuç (aynı değerdeki askerler bir kez denenir)
+  function enIyiCevap(g, p, derin = 0) {
+    let en = null, sc = -Infinity;
+    const denendi = new Set();
+    for (let i = 0; i < g.rack[p].length; i++) {
+      const v = g.rack[p][i];
+      if (denendi.has(v) || kapali(g, p, i)) continue;
+      denendi.add(v);
+      for (const n of legal(g, p, v)) {
+        const g2 = oyna(kopya(g), p, i, n, derin);
+        const x = puan(g2, p, false);
+        if (x > sc) { sc = x; en = g2; }
+        if (g2.win === p) return g2;
+      }
+    }
+    return en;
+  }
+
+  return function (g, p, tekrar = false) {
+    const adaylar = [], denendi = new Set();
+    g.rack[p].forEach((v, i) => {
+      if (kapali(g, p, i)) return;
+      for (const n of legal(g, p, v)) {
+        if (denendi.has(v * 100 + n)) continue;
+        denendi.add(v * 100 + n);
+        adaylar.push({ i, n, on: hamleSkoru(g, p, i, n, tekrar ? 1 : 0) });
+      }
+    });
+    const kazanan = adaylar.find(a => a.n === HQ[1 - p] || a.on >= 1e4);
+    if (kazanan) return { i: kazanan.i, n: kazanan.n };
+    adaylar.sort((a, b) => b.on - a.on);
+    const secili = adaylar.slice(0, A.aday);
+    if (!tekrar && g.res[p].length && g.rack[p].length < 8) secili.push({ cek: true });
+    if (secili.length < 2) return secili[0] || null;
+    const toplam = secili.map(() => 0);
+    const bas = Date.now();
+    let d = 0;
+    for (; d < A.ornek && (d < 4 || Date.now() - bas < A.sureMs); d++) {
+      const temel = varsay(g, p);
+      secili.forEach((a, k) => {
+        let s = kopya(temel);
+        if (a.cek) { draw(s, p, 2); turBitir(s, p); } else s = oyna(s, p, a.i, a.n, 0);
+        if (s.win == null) s = enIyiCevap(s, 1 - p) || (draw(s, 1 - p, 2), s);
+        toplam[k] += puan(s, p, true);
+      });
+    }
+    // Anlık değerlendirme de hesaba katılır
+    const son = toplam.map((t, j) => t + (secili[j].cek ? secili[0].on : secili[j].on) * A.on * A.ornek);
+    let k = 0;
+    son.forEach((t, j) => { if (t > son[k]) k = j; });
+    return secili[k];
+  };
+})();
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     T, P, E, N, R, HQ, STAR,
@@ -327,6 +481,6 @@ if (typeof module !== 'undefined' && module.exports) {
       N.splice(0, N.length, ...P.map((_, i) => E.filter(e => e.includes(i)).map(e => e[0] + e[1] - i)));
       GOAL = h.GOAL; KALP = h.KALP || []; KILIT = h.KILIT || []; SINIR = h.SINIR || []; SESSIZ = h.SESSIZ || [];
     },
-    kapali, topOf, reach, reachPath, legal, draw, score, kilitKaydir, put, targets, zapAt, canActState, kuyrukTemizle, yeniOyun, value, risk, enIyiJumboHedefi, enIyiKalpSecimi, uzmanKarsiTehdit, hamleSkoru, setZorluk(z) { ZORLUK = z; }
+    uzmanHamle, kapali, topOf, reach, reachPath, legal, draw, score, kilitKaydir, put, targets, zapAt, canActState, kuyrukTemizle, yeniOyun, value, risk, enIyiJumboHedefi, enIyiKalpSecimi, uzmanKarsiTehdit, hamleSkoru, setZorluk(z) { ZORLUK = z; }
   };
 }
