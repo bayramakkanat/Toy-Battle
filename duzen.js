@@ -28,6 +28,17 @@ body main>#deste button{width:var(--k);height:calc(var(--k)*1.333 + 12px)}
 body main>#deste button svg,body .isk-kutu .isk-yuva{width:var(--k)}
 body #rakip{grid-template-columns:repeat(8,var(--k));height:auto;margin:2px auto}
 body #rakip span{width:100%}
+/* Rakip tarafı üstte: ☰ solda, rakip destesi ve ıskartası ortada, etiket sağda. Diğer düğmeler ☰ menüsünden. */
+body main{position:relative}
+body main>.ust{height:72px;align-items:center;justify-content:flex-start}
+body .ust #tam,body .ust #new,body .ust #soru,body .ust #ses{display:none!important}
+body .ust [data-git="ana"]{order:-2}body .ust #on-cik{order:-1}
+body .ust #zorluk-etiket{margin-left:auto;max-width:calc(50% - 56px);height:auto;min-height:36px;padding:0 8px;font-size:12px;line-height:1.15;white-space:normal}
+body main>#deste>div.rakip,body main>#deste>.isk-rakip{position:absolute;top:4px;margin:0;font-size:0}
+body main>#deste>div.rakip{left:calc(50% - 46px)}
+body main>#deste>.isk-rakip{left:calc(50% + 8px)}
+body main>#deste>div.rakip button,body main>#deste>.isk-rakip button{width:38px;height:63px}
+body main>#deste>div.rakip button svg,body main>#deste>.isk-rakip button svg,body main>#deste>.isk-rakip .isk-yuva{width:38px}
 }
 </style>`);
 // PC'de deste ile ıskartayı yan yana koyan sarmalayıcı; telefonda eski sıralama kalır
@@ -36,3 +47,27 @@ function yerlestir(){const d=$('deste'),i=$('iskarta');
 if(genisEkran.matches){if(!orta.isConnected){i.before(orta);orta.append(d,i)}}
 else if(orta.isConnected){orta.before(d,i);orta.remove()}}
 genisEkran.addEventListener('change',()=>{yerlestir();render()});yerlestir();render();
+
+// Telefon: ☰ ana menü yerine küçük oyun menüsünü açar; geniş ekranda eskisi gibi çalışır
+document.head.insertAdjacentHTML('beforeend',`<style>
+#oyunmenu{width:min(300px,86vw);padding:14px;border:2px solid #ffd45c99;border-radius:20px;background:#172a44;color:#eef6ff;box-shadow:0 20px 60px #000c}
+#oyunmenu::backdrop{background:#000a}
+#oyunmenu button{display:block;box-sizing:border-box;width:100%;height:48px;margin:8px 0;font-size:17px}
+#oyunmenu button[hidden]{display:none}
+@media(max-width:799px),(max-aspect-ratio:1/1){body .ust #on-cik{display:none!important}}
+</style>`);
+document.body.insertAdjacentHTML('beforeend',`<dialog id="oyunmenu" aria-label="Oyun menüsü">${[['devam','▶ Devam et'],['ses',''],['tam','⛶ Tam ekran'],['kural','? Nasıl oynanır'],['yeni',''],['ana','🏠 Ana menü']].map(([k,a])=>`<button type="button" data-om="${k}">${a}</button>`).join('')}</dialog>`);
+const oyunMenu=$('oyunmenu'),om=k=>oyunMenu.querySelector(`[data-om="${k}"]`);
+let omOnay=false;
+function omYaz(){om('ses').textContent=$('ses').textContent+(sessiz?' Ses kapalı':' Ses açık');om('yeni').textContent=window.ONLINE?.aktif?'✕ Odadan ayrıl':'↻ Yeni oyun';om('tam').hidden=$('tam').hidden}
+document.querySelector('.ust [data-git="ana"]').addEventListener('click',e=>{if(genisEkran.matches)return;e.stopPropagation();omOnay=false;omYaz();oyunMenu.showModal()});
+oyunMenu.addEventListener('click',e=>{if(e.target===oyunMenu)return oyunMenu.close();
+const k=e.target.closest('[data-om]')?.dataset.om;if(!k)return;
+if(k==='ses'){$('ses').click();return omYaz()}
+// Oyunu bitiren seçenek iki dokunuş ister
+if(k==='yeni'&&!omOnay){omOnay=true;om('yeni').textContent='Emin misin? Tekrar dokun';return}
+oyunMenu.close();
+if(k==='tam')$('tam').click();
+if(k==='kural')$('soru').click();
+if(k==='yeni')$(window.ONLINE?.aktif?'on-cik':'new').click();
+if(k==='ana')git('ana')});

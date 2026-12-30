@@ -43,7 +43,7 @@ let b=hedef?.getBoundingClientRect();
 // Mobilde ıskarta kutusu gizli: destenin yanındaki rakip ıskarta yığınına uç
 if(!b?.width){hedef=$('deste')?.querySelector('button[data-isk-p="1"]');b=hedef?.getBoundingClientRect()}
 if(!b?.width){atilanUcan=false;return}
-const w=a.width,h=a.height;
+const w=a.width,h=Math.max(a.height,w*4/3); // mobilde ıstaka karosu kırpık: uçan karo tam boy
 const e=document.createElement('div');
 e.style.cssText=`position:fixed;z-index:30;pointer-events:none;left:${a.left}px;top:${a.top}px;width:${w}px;height:${h}px;filter:drop-shadow(0 8px 12px #000a)`;
 e.innerHTML=tile(v,1,'width="100%" height="100%"');

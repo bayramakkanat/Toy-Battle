@@ -92,7 +92,9 @@ e.style.cssText=`position:fixed;z-index:30;pointer-events:none;left:${b.left}px;
 e.innerHTML=tile(v,p,'width="100%" height="100%"');
 document.body.append(e);hedef.style.visibility='hidden';
 const dx=a.left+(mobil?a.width/2:24)-(b.left+w/2),dy=a.top+a.height/2-(b.top+b.height/2),k=46/w,buyuk=Math.max(1.4,110/w);
-const goster=`translate(${dx+(mobil?0:60)}px,${dy}px) scale(${buyuk})`;
+// Büyütülmüş karo ekranın üstünden taşmasın (mobilde rakip ıskartası en üstte)
+const gy=Math.max(dy,h*buyuk/2+4-(b.top+b.height/2));
+const goster=`translate(${dx+(mobil?0:60)}px,${gy}px) scale(${buyuk})`;
 e.animate([
 {transform:`translate(${dx}px,${dy}px) scale(${k})`},
 {transform:goster,offset:.3},

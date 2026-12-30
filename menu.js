@@ -15,6 +15,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .kunye{margin-top:16px;font-size:13px;line-height:1.5;opacity:.75}
 .haritalar{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
 .haritalar button{width:210px;padding:8px}.haritalar img{display:block;width:100%;height:clamp(210px,36vh,300px);object-fit:cover;border-radius:8px;margin-bottom:6px}
+@media(max-width:600px){.haritalar{display:grid;grid-template-columns:1fr 1fr;gap:10px}.haritalar button{width:auto;min-width:0;padding:6px}.haritalar img{height:clamp(120px,22vh,220px)}}
 .satir{display:flex;gap:14px;align-items:center;text-align:left;background:#0006;border-radius:14px;padding:10px;margin:8px 0}
 .satir>span{width:72px;flex:none}.satir svg{display:block;width:100%;border-radius:8px}
 /* Oyun ekranı: geniş ekranda taş alanı ve ıstaka daha büyük */
