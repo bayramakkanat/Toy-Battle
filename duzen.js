@@ -73,3 +73,11 @@ if(k==='tam')$('tam').click();
 if(k==='kural')$('soru').click();
 if(k==='yeni')$(window.ONLINE?.aktif?'on-cik':'new').click();
 if(k==='ana')git('ana')});
+
+// Istaka boşalsa da yerini korur: dolu haldeki yüksekliği en az yükseklik olarak kalır
+const istakaCiz=render;
+render=function(){istakaCiz();
+for(const id of['rack','rakip']){const e=$(id);if(!e.children.length)continue;
+e.style.boxSizing='border-box';e.style.minHeight='';
+if(e.offsetHeight)e.style.minHeight=e.offsetHeight+'px'}};
+render();
