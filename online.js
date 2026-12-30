@@ -9,9 +9,15 @@
     harita: 'turnuva',
     bekle: false,
     takim: 0,
+    anahtar: null,
     sessizAyril: false
   };
   window.ONLINE = ONLINE;
+  const KAYIT = 'tb-oda';
+  const kaydet = () => { try { sessionStorage.setItem(KAYIT, JSON.stringify({ kod: ONLINE.kod, anahtar: ONLINE.anahtar })); } catch {} };
+  const kayitOku = () => { try { return JSON.parse(sessionStorage.getItem(KAYIT)); } catch { return null; } };
+  const kayitSil = () => { try { sessionStorage.removeItem(KAYIT); } catch {} };
+  let deneme = null, denemeSayisi = 0, sira = Promise.resolve();
 
   document.head.insertAdjacentHTML('beforeend', `<style>
     #online .kutu{max-width:480px}
@@ -29,7 +35,8 @@
     body.online #new{display:none!important}
     /* Misafir (koltuk 1) icin harita cevrilince kirmizi karargah zaten altta olur; renk takasi filtresi gerekmez */
     body.online-misafir #map image[href^="img/turnuva"],
-    body.online-misafir #map image[href="img/sahil.jpg"]{filter:none!important}
+    body.online-misafir #map image[href="img/sahil.jpg"],
+    body.ustten #map image[href^="img/madalya"]{filter:none!important}
   </style>`);
 
   // Ana menuye Online dugmesi ekle
@@ -153,7 +160,9 @@
         pingDurdur();
         if (ONLINE.ws === ws) ONLINE.ws = null;
         bekleyenIsler = [];
-        if (ONLINE.aktif) {
+        if (ONLINE.anahtar) {
+          yenidenBaglan();
+        } else if (ONLINE.aktif) {
           onlineKapat();
           git('online');
           durumYaz(`Sunucu bağlantısı koptu (${ev.code}).`);
@@ -175,12 +184,32 @@
     }
   }
 
+  // Koptuysa ayni maca geri don (sunucu yeri 3 dakika saklar)
+  function yenidenBaglan() {
+    clearTimeout(deneme);
+    if (++denemeSayisi > 60) {
+      onlineKapat();
+      git('online');
+      durumYaz('Sunucu bağlantısı koptu.');
+      return;
+    }
+    $('info').textContent = 'Bağlantı koptu, yeniden bağlanılıyor…';
+    deneme = setTimeout(() => {
+      const k = kayitOku();
+      if (k) baglan(() => gonder({ tur: 'don', kod: k.kod, anahtar: k.anahtar }));
+    }, 3000);
+  }
+
   function onlineKapat() {
+    kayitSil();
+    clearTimeout(deneme);
+    denemeSayisi = 0;
+    ONLINE.anahtar = null;
     if (ONLINE.aktif) { ONLINE.aktif = false; takimSec(ONLINE.takim); } // kendi takım rengi tercihi geri gelsin
     ONLINE.kod = null;
     ONLINE.koltuk = 0;
     ONLINE.bekle = false;
-    document.body.classList.remove('online', 'online-misafir');
+    document.body.classList.remove('online', 'online-misafir', 'ustten');
     ekranLobi();
     if ($('zorluk-etiket')) $('zorluk-etiket').textContent = zorlukAd[ZORLUK];
   }
@@ -195,12 +224,25 @@
     }
   }
 
+  // Sunucudaki zaman damgalarını cihaz saatine çevir: saat farkı halka, mesaj ve parlamayı bozmasın.
+  // Aynı damga hep aynı yerel zamanı alır; maça geri dönüşte eski hamleler tekrar oynamaz (0).
+  const saat = new Map();
+  function saatiCevir(durum, eski) {
+    for (const o of [durum.son, durum.yeni]) {
+      if (!o?.t) continue;
+      if (!saat.has(o.t)) saat.set(o.t, eski ? 0 : Date.now());
+      o.t = saat.get(o.t);
+    }
+  }
+
   function durumUygula(yeniDurum, yeniMode) {
+    saatiCevir(yeniDurum);
     const onceRack0 = s ? s.rack[0].length : 0;
     const onceRack1 = s ? s.rack[1].length : 0;
     s = yeniDurum;
     mode = yeniMode || 'play';
     sel = null;
+    for (let i = onceRack0; i < s.rack[0].length; i++) SES.cek(i - onceRack0);
     if (s.rack[0].length > onceRack0 && typeof bekleyen !== 'undefined') {
       bekleyen[0] += s.rack[0].length - onceRack0;
     }
@@ -211,14 +253,57 @@
     render();
   }
 
+  // Rakibin karosu once ucar, sonra yeni durum islenir; mesajlar sirayla yurur
+  function siraya(msg) {
+    const oyun = gen, o = msg.olay;
+    sira = sira.then(() => new Promise(bitti => {
+      let oldu = false, sigorta = null;
+      const uygula = () => {
+        if (oldu) return;
+        oldu = true;
+        clearTimeout(sigorta);
+        if (ONLINE.aktif && oyun === gen) {
+          if (o && o.tip === 'koy') SES.koy();
+          if (o && (o.tip === 'jumbo' || o.tip === 'at' || o.jumbo != null || o.atilan != null)) SES.at();
+          try { durumIsle(msg); if (o && o.tip === 'koy' && o.p === 0) inisEfekti(o.n); }
+          catch (err) { console.error('Online durum hatasi:', err); }
+        }
+        bitti();
+      };
+      if (ONLINE.aktif && oyun === gen && o && o.tip === 'koy' && o.p === 1 && !document.hidden) {
+        sigorta = setTimeout(uygula, 3000); // sekme arkaya giderse sira takilmasin
+        rakipUcur(o.i, o.n, o.v, uygula);
+      } else uygula();
+    }));
+  }
+
   function mesajIsle(msg) {
     if (msg.tur === 'pong') return;
     if (msg.tur === 'hata') {
       durumYaz(msg.mesaj || 'Bir hata oluştu.');
+      if (ONLINE.aktif) $('info').textContent = msg.mesaj || '';
+      return;
+    }
+    if (msg.tur === 'rakip_koptu') {
+      $('info').textContent = 'Rakibin bağlantısı koptu, 3 dakika bekleniyor…';
+      return;
+    }
+    if (msg.tur === 'rakip_dondu') {
+      $('info').textContent = 'Rakip geri döndü.';
+      return;
+    }
+    if (msg.tur === 'don_yok') {
+      onlineKapat();
+      git('online');
+      durumYaz('Oda artık yok, yeniden kurman gerekiyor.');
       return;
     }
     if (msg.tur === 'kuruldu') {
+      denemeSayisi = 0;
+      ONLINE.anahtar = msg.anahtar;
       ONLINE.kod = msg.kod;
+      kaydet();
+      git('online');
       ONLINE.koltuk = 0;
       ONLINE.harita = msg.harita;
       ekranBekle(msg.kod);
@@ -231,19 +316,24 @@
       ONLINE.kod = msg.kod;
       ONLINE.koltuk = msg.koltuk;
       ONLINE.harita = msg.harita;
+      ONLINE.anahtar = msg.anahtar;
+      denemeSayisi = 0;
+      kaydet();
       document.body.classList.add('online');
+      document.body.classList.toggle('ustten', msg.harita === 'sahil' && msg.koltuk === 1);
       document.body.classList.toggle('online-misafir', msg.koltuk === 1);
       if (typeof takimSec === 'function') takimSec(msg.koltuk);
       oynandi = true;
       sayildi = null;
       gen++;
+      if (msg.devam) gorulen = gen; // geri donuste yazi tura tekrar oynamasin
       git();
       const m = HARITALAR[msg.harita];
       P.splice(0, P.length, ...m.P);
       E.splice(0, E.length, ...m.E);
       R.splice(0, R.length, ...m.R);
       STAR.splice(0, STAR.length, ...m.STAR);
-      HQ.splice(0, 2, ...m.HQ);
+      HQ.splice(0, 2, ...(document.body.classList.contains('ustten') ? [...m.HQ].reverse() : m.HQ));
       N.splice(0, N.length, ...P.map((_, i) => E.filter(e => e.includes(i)).map(e => e[0] + e[1] - i)));
       TUR = m.tur;
       MED = m.yildiz || [];
@@ -256,6 +346,8 @@
       $('map').setAttribute('viewBox', serit && m.tur ? '-16 0 116 166.7' : m.vb);
       $('harita').value = m.ad;
       $('info').textContent = '';
+      if (msg.devam && msg.durum.win != null) sayildi = msg.durum;
+      saatiCevir(msg.durum, msg.devam);
       s = msg.durum;
       mode = msg.mode || 'play';
       sel = null;
@@ -263,11 +355,18 @@
       render();
       return;
     }
-    if (msg.tur === 'durum') {
-      if (!ONLINE.aktif) return;
-      const onceRakipRect = (msg.olay && msg.olay.tip === 'koy' && msg.olay.v === 5 && msg.olay.atilan != null && msg.olay.p === 0 && $('rakip').children[0])
-        ? $('rakip').children[0].getBoundingClientRect()
-        : null;
+    if (msg.tur === 'durum') { siraya(msg); return; }
+    digerMesaj(msg);
+  }
+
+  function durumIsle(msg) {
+      // XB-42 ile benim attığım rakip karosu: elle seçim ('at') ya da tek karoda otomatik ('koy')
+      const o = msg.olay;
+      const secAt = !!o && o.tip === 'at' && o.p === 1;
+      const otoAt = !!o && o.tip === 'koy' && o.v === 5 && o.atilan != null && o.p === 0;
+      const rakipKaro = secAt ? $('rakip').children[o.i] : otoAt ? $('rakip').children[0] : null;
+      const onceRakipRect = rakipKaro ? rakipKaro.getBoundingClientRect() : null;
+      if (onceRakipRect && onceRakipRect.width > 0 && typeof atilanUcan !== 'undefined') atilanUcan = true;
       let onceBenRect = null, onceBenV = null;
       if (msg.olay && s) {
         const atilanV = msg.olay.tip === 'at' && msg.olay.p === 0
@@ -302,14 +401,15 @@
         $('info').textContent = t;
         setTimeout(() => { if ($('info').textContent === t) $('info').textContent = ''; }, 3000);
       }
-      if (msg.olay && msg.olay.tip === 'koy' && msg.olay.v === 5 && msg.olay.atilan != null) {
-        const benAttim = msg.olay.p === 0;
-        const t = 'XB-42: ' + (benAttim ? 'rakibin' : 'senin') + ' elinden ' + T[msg.olay.atilan][0] + ' ' + T[msg.olay.atilan][1] + ' atıldı.';
+      if (secAt || (o && o.tip === 'koy' && o.v === 5 && o.atilan != null)) {
+        const benAttim = secAt || o.p === 0;
+        const atilanV = secAt ? o.v : o.atilan;
+        const t = 'XB-42: ' + (benAttim ? 'rakibin' : 'senin') + ' elinden ' + T[atilanV][0] + ' ' + T[atilanV][1] + ' atıldı.';
         $('info').textContent = t;
         setTimeout(() => { if ($('info').textContent === t) $('info').textContent = ''; }, 3000);
         if (benAttim && onceRakipRect && onceRakipRect.width > 0 && typeof xbAtAnim === 'function') {
           const oyun = gen;
-          requestAnimationFrame(() => xbAtAnim(onceRakipRect, msg.olay.atilan, oyun));
+          requestAnimationFrame(() => xbAtAnim(onceRakipRect, atilanV, oyun));
         }
       }
       if (s.win != null) {
@@ -329,8 +429,9 @@
           git('son');
         }, kale ? 1200 : 2800);
       }
-      return;
-    }
+  }
+
+  function digerMesaj(msg) {
     if (msg.tur === 'rakip_cikti') {
       onlineKapat();
       git('online');
@@ -391,6 +492,13 @@
     }
     return eskiHaritaKur(m);
   };
+
+  // Sayfa yenilendiyse ya da telefon sekmeyi yeniden yuklediyse maca geri don
+  const kayit = kayitOku();
+  if (kayit && wsUrl()) {
+    ONLINE.anahtar = kayit.anahtar;
+    addEventListener('load', () => baglan(() => gonder({ tur: 'don', kod: kayit.kod, anahtar: kayit.anahtar })));
+  }
 
   // Online modda oyun aksiyonlarini sunucuya yonlendir
   const eskiPlace = place;
@@ -459,9 +567,8 @@
   const eskiBosYuvalar = bosYuvalar;
   bosYuvalar = function () {
     const ic = eskiBosYuvalar();
-    if (!ONLINE.aktif || ONLINE.koltuk !== 1) return ic;
-    const t = ONLINE.harita === 'sahil' ? 'translate(0 166.7) scale(1 -1)' : 'rotate(180 50 83.35)';
-    return `<g transform="${t}">${ic}</g>`;
+    if (!ONLINE.aktif || ONLINE.koltuk !== 1 || ONLINE.harita === 'sahil') return ic;
+    return `<g transform="rotate(180 50 83.35)">${ic}</g>`;
   };
 
   // Render sarmalayici: misafir harita donusu + "Bilgisayar" -> "Rakip" metin uyarlamasi
@@ -470,12 +577,11 @@
     onlineOncekiCiz();
     if (!ONLINE.aktif) return;
     // Misafirde yalnizca ana harita gorselini cevir (sol madalya seridi dik kalir)
-    if (ONLINE.koltuk === 1) {
+    if (ONLINE.koltuk === 1 && ONLINE.harita !== 'sahil') {
       const m = HARITALAR[ONLINE.harita];
       const anaGorsel = $('map').querySelector(`:scope > image[href="img/${m.img}"]`);
       if (anaGorsel) {
-        const t = ONLINE.harita === 'sahil' ? 'translate(0 166.7) scale(1 -1)' : 'rotate(180 50 83.35)';
-        anaGorsel.setAttribute('transform', t);
+        anaGorsel.setAttribute('transform', 'rotate(180 50 83.35)');
       }
     }
     const msg = $('msg').textContent;

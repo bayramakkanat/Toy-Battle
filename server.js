@@ -131,9 +131,12 @@ function hata(ws, mesaj) {
 }
 
 // Sunucu durumunu ilgili oyuncunun bakis acisina cevir (oyuncu her zaman 0, rakip 1; rakip eli gizli)
+// Sahil donme simetrik degil: resim ters cevrilmesin diye misafir haritayi cevirmeden (ustten) oynar
+const gorunum = h => (h.ad === 'sahil' ? { ...h, ayna: h.P.map((_, i) => i), bolgeAyna: h.R.map((_, i) => i) } : h);
+
 function durumCevir(oda, koltuk) {
   const s = oda.s;
-  const h = HARITALAR[oda.harita];
+  const h = gorunum(HARITALAR[oda.harita]);
   const mP = p => (koltuk === 0 ? p : 1 - p);
   const mN = n => (koltuk === 0 ? n : h.ayna[n]);
 
@@ -183,7 +186,7 @@ function yayinla(oda, olay = null) {
 }
 
 function olayCevir(oda, koltuk, olay) {
-  const h = HARITALAR[oda.harita];
+  const h = gorunum(HARITALAR[oda.harita]);
   const mP = p => (koltuk === 0 ? p : 1 - p);
   const mN = n => (koltuk === 0 ? n : h.ayna[n]);
   const out = { ...olay };
@@ -207,6 +210,7 @@ function oyunBaslat(oda) {
       kod: oda.kod,
       koltuk,
       harita: oda.harita,
+      anahtar: oda.anahtar[koltuk],
       durum: durumCevir(oda, koltuk),
       mode: oda.s.turn === koltuk ? oda.mode : 'bekle'
     });
@@ -262,7 +266,7 @@ function hamleIsle(oda, koltuk, islem) {
   if (s.turn !== koltuk) return { hata: 'Sira sende degil.' };
 
   engine.setHarita(h);
-  const realN = n => (koltuk === 0 ? n : h.ayna[n]);
+  const realN = n => (koltuk === 0 ? n : gorunum(h).ayna[n]);
   const tip = islem && islem.tip;
 
   if (tip === 'cek') {
@@ -319,7 +323,7 @@ function hamleIsle(oda, koltuk, islem) {
     if (v === 2 && s.rack[koltuk].some((x, j) => !engine.kapali(s, koltuk, j) && engine.legal(s, koltuk, x).length)) {
       oda.mode = 'extra';
     } else if (ts.length) {
-      if (ts.length === 1) {
+      if (ts.length === 1 && engine.otoHedef(s, koltuk, ts[0])) {
         engine.zapAt(s, koltuk, ts[0]);
         if (s.win != null) oda.mode = 'play';
         else turBitir(oda);
@@ -387,6 +391,53 @@ function hamleIsle(oda, koltuk, islem) {
   return { hata: 'Bilinmeyen hamle.' };
 }
 
+const BEKLEME = 3 * 60 * 1000; // kopan oyuncunun yeri bu kadar saklanir
+const yeniAnahtar = () => require('crypto').randomBytes(12).toString('hex');
+
+function odaSil(kod) {
+  const oda = odalar.get(kod);
+  if (!oda) return;
+  oda.sayac.forEach(clearTimeout);
+  oda.oyuncular.forEach(w => {
+    if (!w) return;
+    w.odaKod = null;
+    w.koltuk = null;
+    gonder(w, { tur: 'rakip_cikti' });
+  });
+  odalar.delete(kod);
+}
+
+// Baglanti koptu (ekran kilidi, ag degisimi): odayi hemen silme, donmesini bekle
+function kopar(ws) {
+  const kod = ws.odaKod;
+  const oda = odalar.get(kod);
+  const k = oda ? oda.oyuncular.indexOf(ws) : -1;
+  if (k < 0) return;
+  oda.oyuncular[k] = null;
+  clearTimeout(oda.sayac[k]);
+  oda.sayac[k] = setTimeout(() => odaSil(kod), BEKLEME);
+  gonder(oda.oyuncular[1 - k], { tur: 'rakip_koptu' });
+}
+
+function geriDon(ws, msg) {
+  const kod = kodTemizle(msg.kod);
+  const oda = odalar.get(kod);
+  const k = oda && typeof msg.anahtar === 'string' ? oda.anahtar.indexOf(msg.anahtar) : -1;
+  if (k < 0) return gonder(ws, { tur: 'don_yok' });
+  const eski = oda.oyuncular[k];
+  if (eski && eski !== ws) { eski.odaKod = null; eski.terminate(); }
+  clearTimeout(oda.sayac[k]);
+  oda.oyuncular[k] = ws;
+  ws.odaKod = kod;
+  ws.koltuk = k;
+  if (!oda.s) return gonder(ws, { tur: 'kuruldu', kod, koltuk: k, harita: oda.harita, anahtar: oda.anahtar[k] });
+  gonder(ws, {
+    tur: 'basla', devam: true, kod, koltuk: k, harita: oda.harita, anahtar: oda.anahtar[k],
+    durum: durumCevir(oda, k), mode: oda.s.turn === k ? oda.mode : 'bekle'
+  });
+  gonder(oda.oyuncular[1 - k], { tur: 'rakip_dondu' });
+}
+
 function odadanCikar(ws, bildirim = true) {
   const kod = ws.odaKod;
   if (!kod) return;
@@ -398,6 +449,7 @@ function odadanCikar(ws, bildirim = true) {
   if (idx === -1) return;
   const diger = oda.oyuncular[1 - idx];
   oda.oyuncular[idx] = null;
+  oda.sayac.forEach(clearTimeout);
   if (bildirim && diger) {
     diger.odaKod = null;
     diger.koltuk = null;
@@ -429,8 +481,8 @@ wss.on('connection', ws => {
           return hata(ws, 'Oda kodu 1-12 harf/rakam olmali.');
         }
         const mevcut = odalar.get(istenen);
-        if (mevcut && mevcut.oyuncular[0] && mevcut.oyuncular[0].readyState !== 1) {
-          odalar.delete(istenen);
+        if (mevcut && !mevcut.s && (!mevcut.oyuncular[0] || mevcut.oyuncular[0].readyState !== 1)) {
+          odaSil(istenen);
         } else if (mevcut && mevcut.oyuncular[0] !== ws && mevcut.oyuncular[1] !== ws) {
           return hata(ws, 'Bu oda kodu zaten kullaniliyor: ' + istenen);
         }
@@ -438,11 +490,11 @@ wss.on('connection', ws => {
       odadanCikar(ws, false);
       const harita = Object.hasOwn(HARITALAR, msg.harita) ? msg.harita : 'turnuva';
       const kod = istenen || kodUret();
-      const oda = { kod, harita, oyuncular: [ws, null], s: null, mode: 'play', sonBaslayan: null, updatedAt: Date.now() };
+      const oda = { kod, harita, oyuncular: [ws, null], s: null, mode: 'play', sonBaslayan: null, updatedAt: Date.now(), anahtar: [yeniAnahtar(), null], sayac: [null, null] };
       odalar.set(kod, oda);
       ws.odaKod = kod;
       ws.koltuk = 0;
-      gonder(ws, { tur: 'kuruldu', kod, koltuk: 0, harita });
+      gonder(ws, { tur: 'kuruldu', kod, koltuk: 0, harita, anahtar: oda.anahtar[0] });
       return;
     }
 
@@ -454,18 +506,25 @@ wss.on('connection', ws => {
       if (oda.oyuncular[0] === ws) {
         return hata(ws, 'Bu odayi zaten sen kurdun. Baska bir cihaz/sekmeden katil.');
       }
-      if (!oda.oyuncular[0] || oda.oyuncular[0].readyState !== 1) {
-        odalar.delete(kod);
-        return hata(ws, 'Oda kurucusunun baglantisi kopmus. Yeni oda kurun.');
+      // Mac surerken bos kalan yere ayni kodla geri girilebilir (sekme tamamen kapandiysa)
+      if (oda.s) {
+        const bos = oda.oyuncular.indexOf(null);
+        if (bos < 0) return hata(ws, 'Bu oda dolu.');
+        odadanCikar(ws, false);
+        oda.anahtar[bos] = yeniAnahtar();
+        return geriDon(ws, { kod, anahtar: oda.anahtar[bos] });
       }
       if (oda.oyuncular[1] && oda.oyuncular[1] !== ws) return hata(ws, 'Bu oda dolu.');
       odadanCikar(ws, false);
+      oda.anahtar[1] = yeniAnahtar();
       oda.oyuncular[1] = ws;
       ws.odaKod = kod;
       ws.koltuk = 1;
       oyunBaslat(oda);
       return;
     }
+
+    if (msg.tur === 'don') return geriDon(ws, msg);
 
     if (msg.tur === 'hamle') {
       const oda = odalar.get(ws.odaKod);
@@ -474,6 +533,7 @@ wss.on('connection', ws => {
       if (!sonuc) return;
       if (sonuc.hata) return hata(ws, sonuc.hata);
       oda.updatedAt = Date.now();
+      if (sonuc.olay.tip === 'koy') sonuc.olay.i = Number(msg.islem.i); // rakipte ucus animasyonu icin
       yayinla(oda, sonuc.olay);
       return;
     }
@@ -493,7 +553,7 @@ wss.on('connection', ws => {
     }
   });
 
-  ws.on('close', () => odadanCikar(ws, true));
+  ws.on('close', () => kopar(ws));
 });
 
 // Baglanti kontrolu ve eski odalari temizleme
@@ -505,7 +565,7 @@ const pingTimer = setInterval(() => {
   });
   const simdi = Date.now();
   for (const [kod, oda] of odalar) {
-    if (simdi - oda.updatedAt > 2 * 60 * 60 * 1000) odalar.delete(kod);
+    if (simdi - oda.updatedAt > 2 * 60 * 60 * 1000) odaSil(kod);
   }
 }, 25000);
 

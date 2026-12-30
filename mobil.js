@@ -73,10 +73,13 @@
 
   function iskartaYiginiHtml(p) {
     const liste = s.at[p];
-    const n = liste.length;
+    // Haritadan ya da ıstakadan hâlâ uçan karo, varana kadar yığında sayılmaz
+    const ucan = atilanUcan && s.yeni && s.yeni.p === p ? s.yeni.i : -1;
+    const gorunen = liste.filter((_, i) => i !== ucan);
+    const n = gorunen.length;
     if (!n) return '<span class="isk-yuva"></span><b>0</b>';
     // En fazla 3 katmanlı deste görünümü (en üstte son atılan karo)
-    const goster = liste.slice(-3);
+    const goster = gorunen.slice(-3);
     const svgler = goster
       .map((v, i) => tile(v, p).replace('<svg', `<svg style="top:${14 - i * 4}px"`))
       .join('');

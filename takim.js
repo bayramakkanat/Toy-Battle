@@ -80,21 +80,25 @@ bot=function(){if($('ilk').open||performance.now()<dagitimBitis){const g=gen;set
 
 // Iskartadan geri alınan asker: ıskartadan yükselir, yüzünü gösterip ıstakaya uçar
 function geriAlAnim({p,v}){
-const kaynak=document.querySelectorAll('#iskarta .taslar')[p?0:1],hedef=$(p?'rakip':'rack').lastElementChild;
+let kaynak=document.querySelectorAll('#iskarta .taslar')[p?0:1];
+const hedef=$(p?'rakip':'rack').lastElementChild;
+// Mobilde ıskarta kutusu gizli: destenin yanındaki ıskarta yığınından çık
+const mobil=!kaynak?.getBoundingClientRect().width;
+if(mobil)kaynak=document.querySelector(`#deste button[data-isk-p="${p}"]`);
 if(!kaynak||!hedef)return;
 const a=kaynak.getBoundingClientRect(),b=hedef.getBoundingClientRect(),w=b.width,h=w*4/3;
 const e=document.createElement('div');
 e.style.cssText=`position:fixed;z-index:30;pointer-events:none;left:${b.left}px;top:${b.top+(b.height-h)/2}px;width:${w}px;height:${h}px;filter:drop-shadow(0 0 12px #ffd45c)`;
 e.innerHTML=tile(v,p,'width="100%" height="100%"');
 document.body.append(e);hedef.style.visibility='hidden';
-const dx=a.left+24-(b.left+w/2),dy=a.top+a.height/2-(b.top+b.height/2),k=46/w,buyuk=Math.max(1.4,110/w);
-const goster=`translate(${dx+60}px,${dy}px) scale(${buyuk})`;
+const dx=a.left+(mobil?a.width/2:24)-(b.left+w/2),dy=a.top+a.height/2-(b.top+b.height/2),k=46/w,buyuk=Math.max(1.4,110/w);
+const goster=`translate(${dx+(mobil?0:60)}px,${dy}px) scale(${buyuk})`;
 e.animate([
 {transform:`translate(${dx}px,${dy}px) scale(${k})`},
 {transform:goster,offset:.3},
 {transform:goster,offset:.6},
 {transform:'none'}],
-{duration:1600,easing:'ease-in-out'}).onfinish=()=>{e.remove();hedef.style.visibility=''};
+{duration:Math.round(1600*HIZ),easing:'ease-in-out'}).onfinish=()=>{e.remove();hedef.style.visibility=''};
 [784,1175,1568].forEach((f,i)=>nota(f,i*.12,.3,.25,'triangle'))}
 
 // Askerin yeteneğiyle başlayan animasyonların süresi kadar sıradaki adım bekletilir

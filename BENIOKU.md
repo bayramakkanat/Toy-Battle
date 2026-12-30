@@ -25,7 +25,7 @@ Aile içi kullanım için dijital masa oyunu uyarlaması. `index.html` dosyasın
 npm install
 npm start
 ```
-Tarayıcıdan `http://localhost:3000` adresini açıp ana menüden **Online (2 Kişilik)** seçerek 4 karakterli oda kodu oluşturabilir veya mevcut bir odaya katılabilirsin. (Çevrimdışı bilgisayara karşı mod `index.html` ile doğrudan çalışmaya devam eder.)
+Tarayıcıdan `http://localhost:3000` adresini açıp ana menüden **Online (2 Kişilik)** seçerek oda kurabilir (kendi kodunu yazabilirsin, 1-12 harf/rakam; boş bırakırsan 4 karakterli kod üretilir) veya mevcut bir odaya katılabilirsin. (Çevrimdışı bilgisayara karşı mod `index.html` ile doğrudan çalışmaya devam eder.)
 
 ## Render üzerinde yayına alma
 Projede `render.yaml` ve `.gitignore` hazırdır.

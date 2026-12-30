@@ -38,17 +38,20 @@ return`<div class="taslar ${p?'':'ben'}" aria-label="${p?'Rakibin ıskartası':'
 
 // XB-42 ile seçilen rakip karosu yerinde dönüp açılır, sonra ıskartadaki yerine uçar
 function xbAtAnim(a,v,oyun){
-const hedef=$('iskarta').querySelector('.taslar button[data-yeni]')||$('iskarta').querySelector('.taslar');
-if(!hedef)return;
-const b=hedef.getBoundingClientRect(),w=a.width,h=a.height;
+let hedef=$('iskarta').querySelector('.taslar button[data-yeni]')||$('iskarta').querySelector('.taslar');
+let b=hedef?.getBoundingClientRect();
+// Mobilde ıskarta kutusu gizli: destenin yanındaki rakip ıskarta yığınına uç
+if(!b?.width){hedef=$('deste')?.querySelector('button[data-isk-p="1"]');b=hedef?.getBoundingClientRect()}
+if(!b?.width){atilanUcan=false;return}
+const w=a.width,h=a.height;
 const e=document.createElement('div');
 e.style.cssText=`position:fixed;z-index:30;pointer-events:none;left:${a.left}px;top:${a.top}px;width:${w}px;height:${h}px;filter:drop-shadow(0 8px 12px #000a)`;
 e.innerHTML=tile(v,1,'width="100%" height="100%"');
 const kapak=document.createElement('div');kapak.style.cssText='position:absolute;inset:0';kapak.innerHTML=arka(1);e.append(kapak);
 document.body.append(e);
-const sure={duration:1400,easing:'ease-in-out'};
+const sure={duration:Math.round(1400*HIZ),easing:'ease-in-out'};
 const dx=b.left+b.width/2-(a.left+w/2),dy=b.top+b.height/2-(a.top+h/2);
-const hedefOlcek=hedef.matches('button')?b.width/w:32/w;
+const hedefOlcek=hedef.matches('button[data-yeni]')?b.width/w:Math.max(.35,Math.min(.9,34/w));
 kapak.animate([{opacity:1},{opacity:1,offset:.16},{opacity:0,offset:.16},{opacity:0}],{...sure,fill:'both'});
 e.animate([
 {transform:'translate(0,0) scale(1,1)'},

@@ -63,7 +63,10 @@ const cilaPlace = place;
 place = function(i, n) {
   const benMi = s.turn === 0;
   cilaPlace(i, n);
-  if (!benMi || !EFEKT.inis || window.ONLINE?.aktif) return;
+  if (benMi && !window.ONLINE?.aktif) inisEfekti(n); // online'da sunucu cevabı gelince çalışır
+};
+function inisEfekti(n) {
+  if (!EFEKT.inis) return;
   requestAnimationFrame(() => {
     const g = $('map').querySelector(`g[data-n="${n}"]`);
     const mat = $('map').getScreenCTM();

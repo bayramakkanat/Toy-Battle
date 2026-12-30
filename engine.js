@@ -108,6 +108,9 @@ function put(g, p, i, n) {
 
 const targets = (g, p, n) => N[n].filter(m => !HQ.includes(m) && topOf(g, m)?.p === 1 - p);
 
+// Tek Jumbo hedefi otomatik atılabilir mi? Altından rakip askeri çıkacaksa karar oyuncuya bırakılır.
+const otoHedef = (g, p, m) => g.st[m][g.st[m].length - 2]?.p !== 1 - p;
+
 function zapAt(g, p, n) {
   const t = g.st[n].pop();
   g.at[t.p].push(t.v);
@@ -327,6 +330,6 @@ if (typeof module !== 'undefined' && module.exports) {
       N.splice(0, N.length, ...P.map((_, i) => E.filter(e => e.includes(i)).map(e => e[0] + e[1] - i)));
       GOAL = h.GOAL; KALP = h.KALP || []; KILIT = h.KILIT || []; SINIR = h.SINIR || []; SESSIZ = h.SESSIZ || [];
     },
-    kapali, topOf, reach, reachPath, legal, draw, score, kilitKaydir, put, targets, zapAt, canActState, kuyrukTemizle, yeniOyun, value, risk, enIyiJumboHedefi, enIyiKalpSecimi, uzmanKarsiTehdit, hamleSkoru, setZorluk(z) { ZORLUK = z; }
+    kapali, topOf, reach, reachPath, legal, draw, score, kilitKaydir, put, targets, otoHedef, zapAt, canActState, kuyrukTemizle, yeniOyun, value, risk, enIyiJumboHedefi, enIyiKalpSecimi, uzmanKarsiTehdit, hamleSkoru, setZorluk(z) { ZORLUK = z; }
   };
 }

@@ -44,7 +44,7 @@ if(SESSIZ.includes(n))return end();
 if(v===5&&!p&&s.rack[1].length>1){mode='at';return render()}
 effect(s,p,v);
 const ts=v===3?targets(s,p,n):[];
-if(v===2&&s.rack[p].some((x,j)=>!kapali(s,p,j)&&legal(s,p,x).length)){mode='extra'}else if(ts.length){if(!p&&ts.length===1){const hedef=ts[0],g=gen;mode='bekle';render();setTimeout(()=>{if(g===gen&&s.win==null)zap(hedef)},Math.round(420*HIZ));return}mode='robot';s.from=n}else return end();
+if(v===2&&s.rack[p].some((x,j)=>!kapali(s,p,j)&&legal(s,p,x).length)){mode='extra'}else if(ts.length){if(!p&&ts.length===1&&otoHedef(s,p,ts[0])){const hedef=ts[0],g=gen;mode='bekle';render();setTimeout(()=>{if(g===gen&&s.win==null)zap(hedef)},Math.round(420*HIZ));return}mode='robot';s.from=n}else return end();
 render();if(p){const g=gen;setTimeout(()=>g===gen&&bot(),Math.round(700*HIZ))}}
 function zap(n){zapAt(s,s.turn,n);if(s.win!=null)return render();end()}
 function bot(){const p=1;if(s.win!=null||s.turn!==p)return;

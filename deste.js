@@ -61,7 +61,8 @@ const k=(TUR?150:104)/5880,h=boy*k,w=552*k,x=TUR?-15:-11,y=TUR?8+(5880-boy)*k/2:
 $('map').setAttribute('viewBox',TUR?'-16 0 116 166.7':'-12 0 112 108');
 const disk=(yy,r,renk)=>`<circle cx="${x+276*k}" cy="${y+yy*k}" r="${r*k}" ${renk}/>`;
 let h2=`<image href="img/madalya${bes?5:''}.png" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
-for(const p of[0,1]){const yer=yuva[p?0:1],m=s.med[p];
+const ustte=document.body.classList.contains('ustten'); // online Sahil misafiri üstten oynar
+for(const p of[0,1]){const yer=yuva[(p?0:1)^ustte],m=s.med[p];
 h2+=[...yer,orta].slice(0,Math.min(m,GOAL)).map(yy=>madalyon(x+276*k,y+yy*k,160*k)).join('');
 if(m>=GOAL)h2+=disk(orta,190,`fill="none" stroke="#fff27a" stroke-width="${50*k}"`)}
 $('map').insertAdjacentHTML('beforeend',`<g><title>Madalya: sen ${s.med[0]}, bilgisayar ${s.med[1]} (hedef ${GOAL})</title>${h2}</g>`)}
