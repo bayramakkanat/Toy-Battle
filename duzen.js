@@ -30,6 +30,8 @@ body main>#deste button{width:var(--k);height:calc(var(--k)*1.333 + 12px)}
 body main>#deste button svg,body .isk-kutu .isk-yuva{width:var(--k)}
 body #rakip{grid-template-columns:repeat(8,var(--k));height:auto;margin:2px auto}
 body #rakip span{width:100%}
+/* Istakalar boşalsa da aynı yükseklikte kalır: karo (3:4) + iç boşluk ve kenarlık */
+body main>#rakip,body main>#rack{box-sizing:border-box;min-height:calc(var(--k)*1.333 + 14px)}
 /* Rakip tarafı üstte: ☰ solda, rakip destesi ve ıskartası ortada, etiket sağda. Diğer düğmeler ☰ menüsünden. */
 body main{position:relative}
 body main>.ust{height:72px;align-items:center;justify-content:flex-start}
@@ -73,11 +75,3 @@ if(k==='tam')$('tam').click();
 if(k==='kural')$('soru').click();
 if(k==='yeni')$(window.ONLINE?.aktif?'on-cik':'new').click();
 if(k==='ana')git('ana')});
-
-// Istaka boşalsa da yerini korur: dolu haldeki yüksekliği en az yükseklik olarak kalır
-const istakaCiz=render;
-render=function(){istakaCiz();
-for(const id of['rack','rakip']){const e=$(id);if(!e.children.length)continue;
-e.style.boxSizing='border-box';e.style.minHeight='';
-if(e.offsetHeight)e.style.minHeight=e.offsetHeight+'px'}};
-render();
