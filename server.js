@@ -230,12 +230,6 @@ function turBitir(oda) {
       continue;
     }
     if (k.tur === 'kalp' && s.at[p].length && s.rack[p].length < 8) {
-      if (s.at[p].length === 1) {
-        const [v] = s.at[p].splice(0, 1);
-        s.rack[p].push(v);
-        s.geri = { p, v };
-        continue;
-      }
       oda.mode = 'kalp';
       return;
     }
@@ -301,40 +295,22 @@ function hamleIsle(oda, koltuk, islem) {
       turBitir(oda);
       return { olay: { tip: 'koy', p: koltuk, n, v } };
     }
-    if (v === 5 && s.rack[1 - koltuk].length > 1) {
+    if (v === 5 && s.rack[1 - koltuk].length) {
       oda.mode = 'at';
       return { olay: { tip: 'koy', p: koltuk, n, v } };
     }
     if (v === 1) engine.draw(s, koltuk, 2);
     if (v === 6) engine.draw(s, koltuk, 1);
-    let atilan = null;
-    if (v === 5) {
-      const opp = 1 - koltuk;
-      if (s.rack[opp].length) {
-        const idx = Math.random() * s.rack[opp].length | 0;
-        const x = s.rack[opp].splice(idx, 1)[0];
-        s.kilit = engine.kilitKaydir(s.kilit, opp, idx);
-        s.at[opp].push(x);
-        s.yeni = { p: opp, i: s.at[opp].length - 1, t: Date.now() };
-        atilan = x;
-      }
-    }
     const ts = v === 3 ? engine.targets(s, koltuk, n) : [];
     if (v === 2 && s.rack[koltuk].some((x, j) => !engine.kapali(s, koltuk, j) && engine.legal(s, koltuk, x).length)) {
       oda.mode = 'extra';
     } else if (ts.length) {
-      if (ts.length === 1 && engine.otoHedef(s, koltuk, ts[0])) {
-        engine.zapAt(s, koltuk, ts[0]);
-        if (s.win != null) oda.mode = 'play';
-        else turBitir(oda);
-        return { olay: { tip: 'koy', p: koltuk, n, v, atilan, jumbo: ts[0] } };
-      }
       oda.mode = 'robot';
       s.from = n;
     } else {
       turBitir(oda);
     }
-    return { olay: { tip: 'koy', p: koltuk, n, v, atilan } };
+    return { olay: { tip: 'koy', p: koltuk, n, v } };
   }
 
   if (tip === 'jumbo') {
