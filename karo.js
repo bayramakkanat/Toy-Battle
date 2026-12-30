@@ -11,9 +11,11 @@ document.body.insertAdjacentHTML('beforeend',`<svg aria-hidden="true" style="pos
 const KUTU=[[157,44,710,946],[160,45,705,945],[170,48,685,928],[145,19,736,985],[162,45,702,945],[153,39,718,957],[163,46,701,942],[158,44,709,948]];
 const YOL=KUTU.map((_,v)=>`img/karo${v}.webp`),ARKALAR=['img/arka-mavi.png','img/arka-kirmizi.png'];
 const tileResimli=function(v,p,box=''){const[x,y0,w,h0]=KUTU[v],y=y0-16,h=h0+16,kx=360/w,ky=480/h; // 16px tepe payı: kubbe kesilmesin
-return`<svg ${box} viewBox="0 0 360 480"><image href="${YOL[v]}" x="${-x*kx}" y="${-y*ky}" width="${1024*kx}" height="${1024*ky}" preserveAspectRatio="none"${p^TAKIM?' filter="url(#kirmiziya)"':''}/></svg>`};
+const g=`<image href="${YOL[v]}" x="${-x*kx}" y="${-y*ky}" width="${1024*kx}" height="${1024*ky}" preserveAspectRatio="none"${p^TAKIM?' filter="url(#kirmiziya)"':''}/>`;
+// Kırmızı karonun tepesi sivri (arka yüzü gibi), mavininki oval
+return`<svg ${box} viewBox="0 0 360 480">${p^TAKIM?`<g clip-path="url(#tepe)"><path fill="#c2414b" d="M56 64L180 0L304 64Z"/>${g}</g>`:g}</svg>`};
 // Arka yüz tepenin şekline göre kırpılır: görselin üst kenarında ince çizgi kalmasın.
-const arkaResimli=p=>`<svg viewBox="0 0 360 480"><image href="${ARKALAR[p^TAKIM]}" width="360" height="480" clip-path="url(#tepe)"/></svg>`;
+const arkaResimli=p=>`<svg viewBox="0 0 360 480"><image href="${ARKALAR[p^TAKIM]}" width="360" height="480"${p^TAKIM?' clip-path="url(#tepe)"':''}/></svg>`;
 // Emoji/avatar yedeği bir anlığına görünmesin: görsel tabanlı tile ve arka hemen devreye alınır.
 const eskiTile=tile,eskiArka=typeof arka==='function'?arka:null;
 tile=tileResimli;
