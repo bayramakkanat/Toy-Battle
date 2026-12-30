@@ -30,6 +30,10 @@ body main>#deste button{width:var(--k);height:calc(var(--k)*1.333 + 12px)}
 body main>#deste button svg,body .isk-kutu .isk-yuva{width:var(--k)}
 body #rakip{grid-template-columns:repeat(8,var(--k));height:auto;margin:2px auto}
 body #rakip span{width:100%}
+/* Bildirim (#info) ayrı satır tutmaz: geldiğinde uyarının (#msg) yerinde görünür */
+body main>#msg,body main>#info{min-height:22px;margin:4px 0 2px;font-size:15px}
+body main>#info:empty{display:none}
+body main:has(>#info:not(:empty))>#msg{display:none}
 /* Istakalar boşalsa da aynı yükseklikte kalır: karo (3:4) + iç boşluk ve kenarlık */
 body main>#rakip,body main>#rack{box-sizing:border-box;min-height:calc(var(--k)*1.333 + 14px)}
 /* Rakip tarafı üstte: ☰ solda, rakip destesi ve ıskartası ortada, etiket sağda. Diğer düğmeler ☰ menüsünden. */
@@ -75,3 +79,8 @@ if(k==='tam')$('tam').click();
 if(k==='kural')$('soru').click();
 if(k==='yeni')$(window.ONLINE?.aktif?'on-cik':'new').click();
 if(k==='ana')git('ana')});
+
+// Bildirim uyarıyı kalıcı örtmesin: 4 saniyede silinir (bağlantı koptu uyarısı kalır)
+let infoSure;
+new MutationObserver(()=>{clearTimeout(infoSure);const t=$('info').textContent;
+if(t&&!t.includes('koptu'))infoSure=setTimeout(()=>{if($('info').textContent===t)$('info').textContent=''},4000)}).observe($('info'),{childList:true,characterData:true,subtree:true});
