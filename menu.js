@@ -52,7 +52,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #arma svg{display:block;width:100%;max-height:100%}
 #son h2{font-size:clamp(34px,7vw,52px);line-height:1.1;margin:8px 0 6px;color:#fff;text-shadow:0 4px 0 #0007}
 /* Koyu alan açıklama satırıyla başlar: renk sınırı her ekran boyunda yazının üstünde kalır */
-#neden{font-size:18px;margin:0 -26px 30px;padding:20px 26px 0;background:#101d33}
+#neden{font-size:18px;margin:0 -26px;padding:20px 26px 30px;background:#101d33}
 #skor>div{display:grid;grid-template-columns:96px 1fr 28px;gap:10px;align-items:center;margin:12px 0;text-align:left}
 #skor span{display:flex;align-items:center;gap:4px;min-width:0}
 #skor .serit{flex:1;min-width:0;display:block;border-radius:0 99px 99px 0}
@@ -80,13 +80,16 @@ $('arma').innerHTML=kale?tile(topOf(o,HQ[1-w]).v,w):yildiz();
 const satirSerit=p=>{const kirmizi=p^TAKIM,bes=GOAL===5,boy=bes?5152:5880,orta=bes?2579:2934,img=`img/madalya${bes?5:''}.png`;
 const yuva=kirmizi?(bes?[676,1149,1625,2099]:YUVA[0]):(bes?[4475,3996,3523,3047]:YUVA[1]);
 // X: rozet ucundan uzaklık
-const X=v=>kirmizi?v:boy-v,son=X(orta)+230;
+const X=v=>kirmizi?v:boy-v;
 const dolu=[...yuva,orta].slice(0,Math.min(o.med[p],GOAL)).map((v,i)=>`<g class="f" style="animation-delay:${.3+i*.07}s">${madalyon(X(v),276,160)}</g>`).join('');
-const serit=`<svg class="serit" viewBox="365 0 ${son-365} 552"><image href="${img}" width="552" height="${boy}" transform="${kirmizi?'translate(0 552) rotate(-90)':`translate(${boy} 0) rotate(90)`}"/>${dolu}</svg>`;
-// Rozet dik durur (kırmızınınki 180° çevrilir); resimdeki küçük rakamın üstüne büyüğü yazılır
-const y=kirmizi?0:boy-365,yol=kirmizi?'M0 0H552V235L276 365L0 235Z':`M0 ${boy-240}C60 ${boy-330} 170 ${boy-365} 276 ${boy-365}S492 ${boy-330} 552 ${boy-240}V${boy}H0Z`;
-const rozet=`<svg class="rozet" viewBox="0 ${y} 552 365"><clipPath id="srozet${p}"><path d="${yol}"/></clipPath><g${kirmizi?' transform="rotate(180 276 182.5)"':''}><image href="${img}" width="552" height="${boy}" clip-path="url(#srozet${p})"/></g><text x="276" y="${y+(kirmizi?196:180)+68}" font-size="190" font-weight="900" text-anchor="middle" fill="#fff" stroke="#5a3600" stroke-width="28" paint-order="stroke">${GOAL}</text></svg>`;
-return rozet+serit};
+// Şerit tek parçadır: rozet ucu şeridin devamı olarak yatar, yalnız ortasındaki yıldız dik çevrilir.
+// Sağ uçta sarı dairenin kendi renkli yarısı aynalanır, karşı takımın rengi görünmez.
+const resim=`<image href="${img}" width="552" height="${boy}" transform="${kirmizi?'translate(0 552) rotate(-90)':`translate(${boy} 0) rotate(90)`}"/>`;
+const m=X(orta)-6,cx=kirmizi?190:182;
+return`<svg class="serit" viewBox="0 0 ${m+230} 552"><clipPath id="sana${p}"><rect width="${m}" height="552"/></clipPath><clipPath id="sayna${p}"><rect x="${m-230}" width="230" height="552"/></clipPath><clipPath id="syildiz${p}"><circle cx="${cx}" cy="276" r="195"/></clipPath>
+<g clip-path="url(#sana${p})">${resim}</g><g transform="translate(${2*m} 0) scale(-1 1)"><g clip-path="url(#sayna${p})">${resim}</g></g>
+<g transform="rotate(-90 ${cx} 276)"><g clip-path="url(#syildiz${p})">${resim}</g></g>
+<text x="${cx}" y="360" font-size="240" font-weight="900" text-anchor="middle" fill="#fff" stroke="#5a3600" stroke-width="32" paint-order="stroke">${GOAL}</text>${dolu}</svg>`};
 kutla(!w);
 $('skor').innerHTML=[0,1].map(p=>`<div class="${p?'bot':''}"><b>${p?'Bilgisayar':'Sen'}</b><span aria-hidden="true">${satirSerit(p)}</span><em>${o.med[p]}</em></div>`).join('')}
 // Kazanınca arkada dönen ışık huzmeleri (CSS) ve tek seferlik konfeti
@@ -105,7 +108,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .konfeti{position:fixed;z-index:2;top:-20px;width:9px;height:15px;border-radius:2px;pointer-events:none}
 /* Takım rengi şeridin resminden gelir, arkasına ayrıca renk konmaz. Telefonda şerit isim ve sayının altına iner */
 body #skor span{background:none!important}
-@media(max-width:480px){#skor>div{grid-template-columns:1fr auto;gap:6px}#skor span{grid-column:1/-1;grid-row:2}}
+/* Telefon: kutu kenarlara yaklaşır; isim üstte, sayı şeridin sağında aynı hizada */
+@media(max-width:480px){#son.ekran{padding:16px 8px}#son .levha{padding:0 12px 20px}body #neden{margin:0 -12px;padding:20px 12px 26px}
+#skor>div{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}#skor b{grid-column:1/-1}#skor span{grid-column:1;grid-row:2}#skor em{grid-column:2;grid-row:2}}
 </style>`);
 // Zorluk seçimi (harita ekranında, tarayıcıda hatırlanır)
 $('sec').querySelector('h2').insertAdjacentHTML('afterend',`<div class="sira" role="group" aria-label="Zorluk">${[['kolay','Kolay'],['normal','Normal'],['zor','Zor'],['uzman','Uzman']].map(([k,a])=>`<button data-zorluk="${k}">${a}</button>`).join('')}</div>`);
