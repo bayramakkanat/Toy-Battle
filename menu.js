@@ -47,20 +47,23 @@ ekran('son',`<div class="levha"><div id="arma" aria-hidden="true"></div><h2 id="
 document.head.insertAdjacentHTML('beforeend',`<style>
 #son{--renk:#2374c4;--koyu:#0f4678}#son.kayip{--renk:#c13b32;--koyu:#6f1a15}
 #son .kutu{max-width:560px}
-.levha{margin-top:76px;padding:0 26px 26px;border-radius:30px;border:4px solid #ffd45c;background:linear-gradient(var(--renk),var(--koyu) 42%,#101d33 42.2%);box-shadow:0 10px 0 #9a6500,0 30px 70px #000c}
+.levha{margin-top:76px;padding:0 26px 26px;border-radius:30px;border:4px solid #ffd45c;background:linear-gradient(var(--renk),var(--koyu) 190px,var(--koyu) 240px,#101d33 240px);box-shadow:0 10px 0 #9a6500,0 30px 70px #000c}
 #arma{width:128px;height:150px;margin:-76px auto 0;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 12px 14px #000a)}
 #arma svg{display:block;width:100%;max-height:100%}
 #son h2{font-size:clamp(34px,7vw,52px);line-height:1.1;margin:8px 0 6px;color:#fff;text-shadow:0 4px 0 #0007}
-#neden{font-size:18px;margin:0 0 30px}
+/* Koyu alan açıklama satırıyla başlar: renk sınırı her ekran boyunda yazının üstünde kalır */
+#neden{font-size:18px;margin:0 -26px 30px;padding:20px 26px 0;background:#101d33}
 #skor>div{display:grid;grid-template-columns:96px 1fr 28px;gap:10px;align-items:center;margin:12px 0;text-align:left}
-#skor span{display:flex;gap:6px;padding:6px;border-radius:99px;background:#2374c4}#skor .bot span{background:#c13b32}
-#skor i{flex:1;aspect-ratio:1;max-width:34px;border-radius:50%;background:#0006;box-shadow:inset 0 3px 5px #0008}
-#skor i.f{background:radial-gradient(circle at 35% 30%,#fff6b0,#ffc61a 55%,#c98a00);box-shadow:0 0 10px #ffd45c}
+#skor span{display:flex;align-items:center;gap:4px;min-width:0}
+#skor .serit{flex:1;min-width:0;display:block;border-radius:0 99px 99px 0}
+#skor .rozet{flex:none;width:clamp(48px,13vw,66px);aspect-ratio:552/365;filter:drop-shadow(0 2px 3px #0008)}
+#skor .f{transform-box:fill-box;transform-origin:center}
+#son svg.yil{clip-path:circle(50%)}
 #skor em{font-style:normal;font-weight:800;font-size:24px;text-align:right}
 #son .dugmeler{display:flex;gap:14px;margin-top:28px}#son .dugmeler button{flex:1;font-size:19px;padding:15px}
 @media(prefers-reduced-motion:no-preference){
 #son[open] .levha{animation:levha .45s cubic-bezier(.2,1.4,.4,1) both}
-#son[open] #skor i.f{animation:dol .35s cubic-bezier(.2,1.8,.4,1) both}}
+#son[open] #skor .f{animation:dol .35s cubic-bezier(.2,1.8,.4,1) both}}
 @keyframes levha{from{opacity:0;transform:scale(.8)}}@keyframes dol{from{transform:scale(0)}}
 </style>`);
 const zorlukAd={kolay:'Kolay',normal:'Normal',zor:'Zor',uzman:'Uzman'};
@@ -70,8 +73,40 @@ $('sonuc').textContent=w?'Bilgisayar kazandı':'Kazandın!';
 $('son-zorluk').textContent=zorlukAd[ZORLUK]+' mod';
 $('neden').textContent=kale?(w?'Karargâhın ele geçirildi.':'Rakip karargâhı ele geçirdin.'):o.med[w]>=GOAL?(w?'Bilgisayar madalya hedefine ulaştı.':'Madalya hedefine ulaştın.'):o.med[0]===o.med[1]?'Hamle kalmadı, madalyalar eşitti.':'Hamle kalmadı, madalyası çok olan kazandı.';
 // Karargâhla bitişte oyunu bitiren asker, diğerlerinde büyük madalya
-$('arma').innerHTML=kale?tile(topOf(o,HQ[1-w]).v,w):'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#ffc61a" stroke="#9a6500" stroke-width="7"/><path d="M50 18l9 21 23 2-17 15 5 23-20-12-20 12 5-23-17-15 23-2Z" fill="#fff6b0" stroke="#9a6500" stroke-width="3" stroke-linejoin="round"/></svg>';
-$('skor').innerHTML=[0,1].map(p=>`<div class="${p?'bot':''}"><b>${p?'Bilgisayar':'Sen'}</b><span aria-hidden="true">${Array.from({length:GOAL},(_,i)=>`<i class="${i<o.med[p]?'f':''}" style="animation-delay:${.3+i*.07}s"></i>`).join('')}</span><em>${o.med[p]}</em></div>`).join('')}
+// Haritadaki yıldızın aynısı
+const yildiz=()=>`<svg class="yil" viewBox="-1.92 -1.92 3.84 3.84">${madalyon(0,0,2.1)}</svg>`;
+$('arma').innerHTML=kale?tile(topOf(o,HQ[1-w]).v,w):yildiz();
+// Her satır haritadaki şeridin kendi yarısıdır (yatay): solda büyük hedef rozeti, sağa doğru dolar.
+const satirSerit=p=>{const kirmizi=p^TAKIM,bes=GOAL===5,boy=bes?5152:5880,orta=bes?2579:2934,img=`img/madalya${bes?5:''}.png`;
+const yuva=kirmizi?(bes?[676,1149,1625,2099]:YUVA[0]):(bes?[4475,3996,3523,3047]:YUVA[1]);
+// X: rozet ucundan uzaklık
+const X=v=>kirmizi?v:boy-v,son=X(orta)+230;
+const dolu=[...yuva,orta].slice(0,Math.min(o.med[p],GOAL)).map((v,i)=>`<g class="f" style="animation-delay:${.3+i*.07}s">${madalyon(X(v),276,160)}</g>`).join('');
+const serit=`<svg class="serit" viewBox="365 0 ${son-365} 552"><image href="${img}" width="552" height="${boy}" transform="${kirmizi?'translate(0 552) rotate(-90)':`translate(${boy} 0) rotate(90)`}"/>${dolu}</svg>`;
+// Rozet dik durur (kırmızınınki 180° çevrilir); resimdeki küçük rakamın üstüne büyüğü yazılır
+const y=kirmizi?0:boy-365,yol=kirmizi?'M0 0H552V235L276 365L0 235Z':`M0 ${boy-240}C60 ${boy-330} 170 ${boy-365} 276 ${boy-365}S492 ${boy-330} 552 ${boy-240}V${boy}H0Z`;
+const rozet=`<svg class="rozet" viewBox="0 ${y} 552 365"><clipPath id="srozet${p}"><path d="${yol}"/></clipPath><g${kirmizi?' transform="rotate(180 276 182.5)"':''}><image href="${img}" width="552" height="${boy}" clip-path="url(#srozet${p})"/></g><text x="276" y="${y+(kirmizi?196:180)+68}" font-size="190" font-weight="900" text-anchor="middle" fill="#fff" stroke="#5a3600" stroke-width="28" paint-order="stroke">${GOAL}</text></svg>`;
+return rozet+serit};
+kutla(!w);
+$('skor').innerHTML=[0,1].map(p=>`<div class="${p?'bot':''}"><b>${p?'Bilgisayar':'Sen'}</b><span aria-hidden="true">${satirSerit(p)}</span><em>${o.med[p]}</em></div>`).join('')}
+// Kazanınca arkada dönen ışık huzmeleri (CSS) ve tek seferlik konfeti
+function kutla(kazandi){$('son').querySelectorAll('.konfeti').forEach(e=>e.remove());
+if(!kazandi)return;
+for(let i=0;i<70;i++){const e=document.createElement('i');e.className='konfeti';
+e.style.left=Math.random()*100+'vw';e.style.background=['#ffd45c','#55a9ee','#ef6a5e','#6fd08c','#fff'][i%5];
+$('son').append(e);
+e.animate([{transform:'translate(0,0) rotate(0deg)'},{transform:`translate(${Math.random()*160-80}px,105vh) rotate(${Math.random()*1440-720}deg)`}],
+{duration:2200+Math.random()*1800,delay:Math.random()*900,easing:'cubic-bezier(.3,.2,.7,1)',fill:'both'}).onfinish=()=>e.remove()}}
+$('son').insertAdjacentHTML('afterbegin','<div id="isik" aria-hidden="true"></div>');
+document.head.insertAdjacentHTML('beforeend',`<style>
+#isik{position:fixed;z-index:-1;pointer-events:none;left:50%;top:50%;width:180vmax;height:180vmax;translate:-50% -50%;background:repeating-conic-gradient(#ffd45c30 0 8deg,#0000 8deg 24deg);-webkit-mask-image:radial-gradient(closest-side,#000 15%,#0000 70%);mask-image:radial-gradient(closest-side,#000 15%,#0000 70%);animation:isik 40s linear infinite}
+#son.kayip #isik{display:none}
+@keyframes isik{to{rotate:360deg}}
+.konfeti{position:fixed;z-index:2;top:-20px;width:9px;height:15px;border-radius:2px;pointer-events:none}
+/* Takım rengi şeridin resminden gelir, arkasına ayrıca renk konmaz. Telefonda şerit isim ve sayının altına iner */
+body #skor span{background:none!important}
+@media(max-width:480px){#skor>div{grid-template-columns:1fr auto;gap:6px}#skor span{grid-column:1/-1;grid-row:2}}
+</style>`);
 // Zorluk seçimi (harita ekranında, tarayıcıda hatırlanır)
 $('sec').querySelector('h2').insertAdjacentHTML('afterend',`<div class="sira" role="group" aria-label="Zorluk">${[['kolay','Kolay'],['normal','Normal'],['zor','Zor'],['uzman','Uzman']].map(([k,a])=>`<button data-zorluk="${k}">${a}</button>`).join('')}</div>`);
 function zorlukSec(z){ZORLUK=['kolay','zor','uzman'].includes(z)?z:'normal';

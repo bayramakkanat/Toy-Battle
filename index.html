@@ -50,10 +50,12 @@ function zap(n){zapAt(s,s.turn,n);if(s.win!=null)return render();end()}
 function bot(){const p=1;if(s.win!=null||s.turn!==p)return;
 if(mode==='robot'){const h=enIyiJumboHedefi(s,p,s.from);return zap(h.n)}
 // Uzman: rakibin olası cevabını da hesaplayan arama
-if(ZORLUK==='uzman'){const h=uzmanHamle(s,p,mode==='extra');if(h&&!h.cek)return place(h.i,h.n);if(mode==='extra')return end();draw(s,p,2);return end()}
+// Zor: hamlelerin %60'ında aynı aramanın hafif sürümü
+const ara=ZORLUK==='zor'&&Math.random()<.6;
+if(ZORLUK==='uzman'||ara){const h=uzmanHamle(s,p,mode==='extra',ara);if(h&&!h.cek)return place(h.i,h.n);if(mode==='extra')return end();draw(s,p,2);return end()}
 let best=null;const hepsi=[];s.rack[p].forEach((v,i)=>(kapali(s,p,i)?[]:legal(s,p,v)).forEach(n=>{const x=hamleSkoru(s,p,i,n);hepsi.push({x,i,n});if(!best||x>best.x)best={x,i,n}}));
-// Kolay mod: kazandıran hamle dışında çoğu zaman rastgele oynar
-if(ZORLUK==='kolay'&&best&&best.x<5000&&Math.random()<.6)best={...hepsi[Math.random()*hepsi.length|0],x:best.x};
+// Kolay mod: kazandıran hamle dışında yaklaşık üçte bir oranında rastgele oynar
+if(ZORLUK==='kolay'&&best&&best.x<5000&&Math.random()<.33)best={...hepsi[Math.random()*hepsi.length|0],x:best.x};
 const canDraw=s.res[p].length&&s.rack[p].length<7,now=value(s,p,HQ[1]),esik=ZORLUK==='uzman'&&s.rack[p].length<=3?8:4;
 if(best&&(mode==='extra'||!canDraw||best.x>now+esik||s.rack[p].length>4))return place(best.i,best.n);
 if(mode==='extra')return end();draw(s,p,2);end()}

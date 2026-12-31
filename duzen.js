@@ -23,6 +23,10 @@ body main>#map{max-height:max(330px,min(62vh,calc(100dvh - 358px)))}
 body main>#rakip{order:2}
 body.online main>#map{max-height:max(320px,min(62vh,calc(100dvh - 402px)))}
 body .ust{gap:4px;flex-wrap:nowrap}body .ust button:not([hidden]){width:44px;min-width:44px;height:48px}
+/* Uzun oda kodu düğmeleri itmesin: kod ve takım iki satır, sığmayan kod "…" ile kısalır */
+body.online #zorluk-etiket{display:flex;flex-direction:column;flex:0 1 auto;min-width:0;padding:4px 8px;font-size:12px;line-height:1.3}
+body.online #zorluk-etiket span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+body .ust button{flex:none}
 body main>#deste{gap:18px;margin:4px 0}
 /* Yeteneği atla: alt satırın sağ boşluğuna biner, sayfaya yükseklik eklemez (negatif üst boşluk = yükseklik + alt boşluk) */
 body main>#skip{order:9;align-self:flex-end;position:relative;z-index:2;box-sizing:border-box;width:calc(50% - 68px);min-width:0;height:48px;margin:-60px 0 12px;padding:0 6px;font-size:13px;line-height:1.15;white-space:normal}
@@ -48,6 +52,8 @@ body main>#deste>.isk-rakip{left:calc(50% + 8px)}
 body main>#deste>div.rakip button,body main>#deste>.isk-rakip button{width:38px;height:63px}
 body main>#deste>div.rakip button svg,body main>#deste>.isk-rakip button svg,body main>#deste>.isk-rakip .isk-yuva{width:38px}
 }
+body #zorluk-etiket span+span::before{content:none}
+@media(min-width:800px) and (min-aspect-ratio:1/1){body #zorluk-etiket span+span::before{content:'\\00a0· '}}
 </style>`);
 // PC'de deste ile ıskartayı yan yana koyan sarmalayıcı; telefonda eski sıralama kalır
 const genisEkran=matchMedia('(min-width:800px) and (min-aspect-ratio:1/1)'),orta=document.createElement('div');orta.id='orta';

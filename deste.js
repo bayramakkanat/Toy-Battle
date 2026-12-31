@@ -57,14 +57,28 @@ const YUVA=[[574,966,1361,1753,2151,2537],[5312,4909,4513,4121,3724,3332]];
 function seritCiz(){
 // orta: iki tarafın da son madalyasının yeri
 const bes=GOAL===5,yuva=bes?[[676,1149,1625,2099],[4475,3996,3523,3047]]:YUVA,orta=bes?2579:2934,boy=bes?5152:5880;
-const k=(TUR?150:104)/5880,h=boy*k,w=552*k,x=TUR?-15:-11,y=TUR?8+(5880-boy)*k/2:2+(5880-boy)*k/2;
-$('map').setAttribute('viewBox',TUR?'-16 0 116 166.7':'-12 0 112 108');
-const disk=(yy,r,renk)=>`<circle cx="${x+276*k}" cy="${y+yy*k}" r="${r*k}" ${renk}/>`;
-let h2=`<image href="img/madalya${bes?5:''}.png" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+// Turnuva/Sahil: şerit haritanın tüm yüksekliğini kaplar, iki haritada da aynı genişliktedir
+const k=(TUR?166.7:104)/5880,w=552*k,x=TUR?-(w+.95):-11,y=TUR?0:2+(5880-boy)*k/2;
+// Kısa şerit (Sahil): delikler ezilmesin diye yalnız aralarındaki düz bantlar uzar
+const kesim=TUR&&bes?[420,912,1387,1862,2339,2813,3285,3760,4235,4730]:[],ek=kesim.length?(5880-boy)/kesim.length:0;
+const yeri=v=>y+(v+ek*kesim.filter(c=>c<v).length)*k;
+$('map').setAttribute('viewBox',TUR?`${x-.65} 0 ${100.65-x} 166.7`:'-12 0 112 108');
+const disk=(yy,r,renk)=>`<circle cx="${x+276*k}" cy="${yeri(yy)}" r="${r*k}" ${renk}/>`;
+// Parçalar: tek numaralılar uzayan bantlar; "pay" ek yerinde ince çizgi kalmasın diye
+const sinir=[0,...kesim.flatMap(c=>[c-20,c+20]),boy];
+let h2=sinir.slice(1).map((b,i)=>{const a=sinir[i],pay=b<boy?3:0;
+return`<svg x="${x}" y="${y+(a+ek*(i>>1))*k}" width="${w}" height="${(b-a+(i%2?ek:0)+pay)*k}" viewBox="0 ${a} 552 ${b-a+pay}" preserveAspectRatio="none"><image href="img/madalya${bes?5:''}.png" width="552" height="${boy}"/></svg>`}).join('');
 const ustte=document.body.classList.contains('ustten'); // online Sahil misafiri üstten oynar
 for(const p of[0,1]){const yer=yuva[(p?0:1)^ustte],m=s.med[p];
-h2+=[...yer,orta].slice(0,Math.min(m,GOAL)).map(yy=>madalyon(x+276*k,y+yy*k,160*k)).join('');
+h2+=[...yer,orta].slice(0,Math.min(m,GOAL)).map(yy=>madalyon(x+276*k,yeri(yy),160*k)).join('');
 if(m>=GOAL)h2+=disk(orta,190,`fill="none" stroke="#fff27a" stroke-width="${50*k}"`)}
+// Haritadaki hedef rozetleri: resimdeki küçük rozetin üstüne şeridin rozeti aynı boyda çizilir.
+// mx: rozetlerin haritadaki yatay merkezi [üst, alt]. Online misafirde harita 180° döndüğü için yer değiştirir.
+if(TUR){const mx=bes?[57.1,53]:[70.2,31],don=window.ONLINE?.aktif&&ONLINE.koltuk===1,xs=don?[100-mx[1],100-mx[0]]:mx;
+// Kırmızının ucu sivri, mavinin tepesi şeritteki gibi yuvarlak
+const rozet=[[0,'M0 0H552V235L276 365L0 235Z'],[boy-365,`M0 ${boy-240}C60 ${boy-330} 170 ${boy-365} 276 ${boy-365}S492 ${boy-330} 552 ${boy-240}V${boy}H0Z`]];
+$('map').querySelector(':scope>image')?.insertAdjacentHTML('afterend',xs.map((cx,i)=>{const[yy,yol]=rozet[i];
+return`<svg x="${cx-w/2}" y="${i?166.7-365*k:0}" width="${w}" height="${365*k}" viewBox="0 ${yy} 552 365"><clipPath id="rozet${i}"><path d="${yol}"/></clipPath><image href="img/madalya${bes?5:''}.png" width="552" height="${boy}" clip-path="url(#rozet${i})"/></svg>`}).join(''))}
 $('map').insertAdjacentHTML('beforeend',`<g><title>Madalya: sen ${s.med[0]}, bilgisayar ${s.med[1]} (hedef ${GOAL})</title>${h2}</g>`)}
 const oncekiCiz=render;
 render=function(){oncekiCiz();if(serit)seritCiz()};

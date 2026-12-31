@@ -433,7 +433,9 @@ const uzmanHamle = (() => {
     return en;
   }
 
-  return function (g, p, tekrar = false) {
+  // hafif: Zor modun kısa araması (daha az aday ve örnek)
+  return function (g, p, tekrar = false, hafif = false) {
+    const { aday, ornek } = hafif ? { aday: 4, ornek: 4 } : A;
     const adaylar = [], denendi = new Set();
     g.rack[p].forEach((v, i) => {
       if (kapali(g, p, i)) return;
@@ -446,13 +448,13 @@ const uzmanHamle = (() => {
     const kazanan = adaylar.find(a => a.n === HQ[1 - p] || a.on >= 1e4);
     if (kazanan) return { i: kazanan.i, n: kazanan.n };
     adaylar.sort((a, b) => b.on - a.on);
-    const secili = adaylar.slice(0, A.aday);
+    const secili = adaylar.slice(0, aday);
     if (!tekrar && g.res[p].length && g.rack[p].length < 8) secili.push({ cek: true });
     if (secili.length < 2) return secili[0] || null;
     const toplam = secili.map(() => 0);
     const bas = Date.now();
     let d = 0;
-    for (; d < A.ornek && (d < 4 || Date.now() - bas < A.sureMs); d++) {
+    for (; d < ornek && (d < 4 || Date.now() - bas < A.sureMs); d++) {
       const temel = varsay(g, p);
       secili.forEach((a, k) => {
         let s = kopya(temel);
@@ -462,7 +464,7 @@ const uzmanHamle = (() => {
       });
     }
     // Anlık değerlendirme de hesaba katılır
-    const son = toplam.map((t, j) => t + (secili[j].cek ? secili[0].on : secili[j].on) * A.on * A.ornek);
+    const son = toplam.map((t, j) => t + (secili[j].cek ? secili[0].on : secili[j].on) * A.on * ornek);
     let k = 0;
     son.forEach((t, j) => { if (t > son[k]) k = j; });
     return secili[k];

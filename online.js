@@ -218,7 +218,11 @@
     if (!$('zorluk-etiket')) return;
     if (ONLINE.aktif) {
       const renk = ONLINE.koltuk ? 'Kırmızı' : 'Mavi';
-      $('zorluk-etiket').textContent = `Oda ${ONLINE.kod} · ${renk}`;
+      const kod = document.createElement('span'), takim = document.createElement('span');
+      kod.textContent = `Oda ${ONLINE.kod}`;
+      takim.textContent = renk;
+      $('zorluk-etiket').replaceChildren(kod, takim);
+      $('zorluk-etiket').title = `Oda ${ONLINE.kod} · ${renk}`;
     } else {
       $('zorluk-etiket').textContent = zorlukAd[ZORLUK];
     }
