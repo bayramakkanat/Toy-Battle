@@ -116,3 +116,24 @@ if(s.geri){const g=s.geri;s.geri=null;geriAlAnim(g)}
 if(oynandi&&gorulen!==gen&&s.win==null){gorulen=gen;ilkAc()}};
 let kayitliTakim=0;try{kayitliTakim=+localStorage.getItem('tb-takim')}catch{}
 takimSec(kayitliTakim);
+
+// Harita seç ekranı: yıldızlı zorluk düğmeleri ve yeni haritalara yer açan kart dizilimi
+$('sec').querySelectorAll('[data-zorluk]').forEach(b=>{const n={zor:1,uzman:2,efsane:3}[b.dataset.zorluk]||0;
+b.insertAdjacentHTML('beforeend',`<span class="yildizlar" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<n?'dolu':''}">★</i>`).join('')}</span>`)});
+document.head.insertAdjacentHTML('beforeend',`<style>
+/* Menü açıkken arkadaki oyun sayfası kaymıyor: fazladan kaydırma çubuğu çıkmaz */
+html:has(dialog.ekran[open]){overflow:hidden}
+#sec .kutu{max-width:1280px}
+#sec .sira{max-width:640px}
+#sec .sira [data-zorluk]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:68px;min-width:0;padding:4px 2px;line-height:1.1}
+.yildizlar{display:flex;gap:2px;font-size:15px}.yildizlar i{font-style:normal;color:#0003}.yildizlar i.dolu{color:#e39a00}
+#sec .altin .yildizlar i.dolu{color:#6b3f00}
+#sec .haritalar{--h:clamp(260px,calc(100dvh - 440px),520px);display:flex;flex-wrap:wrap;justify-content:center;gap:22px;margin:18px 0}
+/* 4 ve üstü harita: kartlar küçülür, iki sıraya sığar */
+#sec .haritalar:has(button:nth-child(4)){--h:clamp(220px,calc((100dvh - 400px)/2),360px)}
+#sec .haritalar button{width:calc(var(--h)*.6 + 20px);padding:8px;border-radius:16px;font-size:17px;transition:transform .15s,box-shadow .15s}
+#sec .haritalar img{height:var(--h);border-radius:10px;margin-bottom:8px}
+#sec .haritalar button:is(:hover,:focus-visible){transform:translateY(-6px);box-shadow:0 0 0 3px #ffd45c,0 16px 30px #000a}
+@media(max-width:600px){#sec .sira{gap:6px}#sec .sira [data-zorluk]{font-size:14px}.yildizlar{font-size:12px}
+#sec .haritalar{display:grid;grid-template-columns:1fr 1fr;gap:10px}#sec .haritalar button{width:auto;min-width:0;padding:6px;font-size:15px}#sec .haritalar img{height:auto;aspect-ratio:3/5}}
+</style>`);
