@@ -66,7 +66,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #son[open] #skor .f{animation:dol .35s cubic-bezier(.2,1.8,.4,1) both}}
 @keyframes levha{from{opacity:0;transform:scale(.8)}}@keyframes dol{from{transform:scale(0)}}
 </style>`);
-const zorlukAd={kolay:'Kolay',normal:'Normal',zor:'Zor',uzman:'Uzman'};
+const zorlukAd={kolay:'Kolay',normal:'Normal',zor:'Zor',uzman:'Uzman',efsane:'Efsane'};
 function sonucYaz(o,kale){const w=o.win;
 $('son').classList.toggle('kayip',!!w);
 $('sonuc').textContent=w?'Bilgisayar kazandı':'Kazandın!';
@@ -113,8 +113,8 @@ body #skor span{background:none!important}
 #skor>div{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}#skor b{grid-column:1/-1}#skor span{grid-column:1;grid-row:2}#skor em{grid-column:2;grid-row:2}}
 </style>`);
 // Zorluk seçimi (harita ekranında, tarayıcıda hatırlanır)
-$('sec').querySelector('h2').insertAdjacentHTML('afterend',`<div class="sira" role="group" aria-label="Zorluk">${[['kolay','Kolay'],['normal','Normal'],['zor','Zor'],['uzman','Uzman']].map(([k,a])=>`<button data-zorluk="${k}">${a}</button>`).join('')}</div>`);
-function zorlukSec(z){ZORLUK=['kolay','zor','uzman'].includes(z)?z:'normal';
+$('sec').querySelector('h2').insertAdjacentHTML('afterend',`<div class="sira" role="group" aria-label="Zorluk">${[['kolay','Kolay'],['normal','Normal'],['zor','Zor'],['uzman','Uzman'],['efsane','Efsane']].map(([k,a])=>`<button data-zorluk="${k}">${a}</button>`).join('')}</div>`);
+function zorlukSec(z){ZORLUK=['kolay','zor','uzman','efsane'].includes(z)?z:'normal';
 $('sec').querySelectorAll('[data-zorluk]').forEach(b=>{const on=b.dataset.zorluk===ZORLUK;b.classList.toggle('altin',on);b.setAttribute('aria-pressed',on)});
 if($('zorluk-etiket'))$('zorluk-etiket').textContent=zorlukAd[ZORLUK];
 try{localStorage.setItem('tb-zorluk',ZORLUK)}catch{}}

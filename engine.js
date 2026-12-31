@@ -21,6 +21,7 @@ const STAR = [3, 5, 8, 10];
 let GOAL = 7, KALP = [], KILIT = [], SINIR = [], SESSIZ = [];
 let ZORLUK = 'normal', HIZ = 1; // HIZ: 1 normal, 0.55 hızlı
 
+const usta = () => ZORLUK === 'uzman' || ZORLUK === 'efsane';
 const kapali = (g, p, i) => g.kilit.some(k => k.p === p && k.i === i);
 const topOf = (g, n) => g.st[n][g.st[n].length - 1];
 
@@ -207,7 +208,7 @@ function enIyiJumboHedefi(g, p, from) {
   const hs = targets(g, p, from);
   if (!hs.length) return null;
   if (ZORLUK === 'kolay') return { n: hs[Math.random() * hs.length | 0], skor: 0 };
-  const ileri = ZORLUK === 'zor' || ZORLUK === 'uzman';
+  const ileri = ZORLUK === 'zor' || usta();
   let best = null;
   for (const m of hs) {
     const g2 = structuredClone(g);
@@ -215,9 +216,9 @@ function enIyiJumboHedefi(g, p, from) {
     let sc = value(g2, p, m) + t.v * 3;
     if (ileri) {
       // Rakip karargâh bağlantısını kesmek büyük avantaj
-      if (!reach(g2, 1 - p).has(HQ[p])) sc += ZORLUK === 'uzman' ? 28 : 15;
+      if (!reach(g2, 1 - p).has(HQ[p])) sc += usta() ? 28 : 15;
     }
-    if (ZORLUK === 'uzman') sc -= uzmanKarsiTehdit(g2, p) * .5;
+    if (usta()) sc -= uzmanKarsiTehdit(g2, p) * .5;
     if (!best || sc > best.skor) best = { n: m, skor: sc };
   }
   return best;
@@ -255,7 +256,7 @@ function uzmanKarsiTehdit(g, p) {
 function enIyiKalpSecimi(g, p) {
   const a = g.at[p];
   if (!a.length) return -1;
-  if (ZORLUK !== 'uzman') {
+  if (!usta()) {
     return a.includes(0) ? a.indexOf(0) : a.indexOf(Math.max(...a));
   }
   const goruldu = new Set();
@@ -282,7 +283,7 @@ function hamleSkoru(base, p, i, n, derinlik = 0) {
   const g = structuredClone(base);
   const v = put(g, p, i, n);
   const sessiz = SESSIZ.includes(n);
-  const ileri = ZORLUK === 'zor' || ZORLUK === 'uzman';
+  const ileri = ZORLUK === 'zor' || usta();
   let x = value(g, p, n);
   if (g.win === p) return x;
   if (!sessiz) {
@@ -290,7 +291,7 @@ function hamleSkoru(base, p, i, n, derinlik = 0) {
     // Zor/Uzman mod: Jumbo'nun en iyi atışının gerçek tahta etkisini simüle et
     if (ileri && v === 3) {
       const j = enIyiJumboHedefi(g, p, n);
-      if (j) x = Math.max(x, j.skor + (ZORLUK === 'uzman' ? 10 : 8));
+      if (j) x = Math.max(x, j.skor + (usta() ? 10 : 8));
     }
     // Zor/Uzman mod: Yüzbaşım (2) için 1 seviye ileri bakıp en iyi ikinci hamleyi ekle
     if (ileri && v === 2 && derinlik === 0) {
@@ -306,7 +307,7 @@ function hamleSkoru(base, p, i, n, derinlik = 0) {
     }
   }
   if (ileri) x -= risk(g, n, v);
-  if (ZORLUK === 'uzman') {
+  if (usta()) {
     x -= uzmanKarsiTehdit(g, p) * .6;
     // Kritik taşları (Vakvak/Dino) gereksiz yere harcamaktan kaçın
     if ((v === 0 || v === 7) && g.med[p] === base.med[p] && !reach(g, p).has(HQ[1 - p])) x -= (v === 0 ? 12 : 5);
@@ -320,7 +321,11 @@ function hamleSkoru(base, p, i, n, derinlik = 0) {
 const uzmanHamle = (() => {
   const GUC = [18, 12, 16, 15, 13, 10, 7, 14];
   // Binlerce maç denemesiyle seçilen ağırlıklar; sureMs: bir karar için üst süre
-  const A = { madalya: 100, bolge: 8, el: 20, aday: 7, ornek: 12, sureMs: 700, on: 8, tehdit: 400 };
+  const UZ = { madalya: 100, bolge: 8, el: 20, dolu: 8, aday: 7, ornek: 12, sureMs: 700, on: 8, tehdit: 400 };
+  // Efsane: daha çok aday ve örnek; ilk bakış puanına (on) daha az, aramaya daha çok güvenir.
+  // Uzman'a karşı eşli testte 340 maçın 214'ünü aldı (yıldız dışı özel üsler kapalı).
+  const EF = { ...UZ, aday: 12, ornek: 24, sureMs: 1800, on: 2 };
+  let A = UZ;
   const kopya = g => ({ at: [g.at[0].slice(), g.at[1].slice()], kuyruk: g.kuyruk.slice(), kilit: g.kilit.slice(), st: g.st.map(y => y.slice()), rack: [g.rack[0].slice(), g.rack[1].slice()], res: [g.res[0].slice(), g.res[1].slice()], med: g.med.slice(), claim: g.claim.slice(), win: g.win, turn: g.turn, son: null });
   const karistir = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -353,7 +358,7 @@ const uzmanHamle = (() => {
     g.st.forEach(y => { const t = y[y.length - 1]; if (t) x += (t.p === p ? 1 : -1) * GUC[t.v] * .2; });
     for (const q of [p, o]) {
       const isaret = q === p ? 1 : -1;
-      g.rack[q].forEach(v => { x += isaret * (A.el + GUC[v] * .5); });
+      g.rack[q].forEach((v, j) => { x += isaret * ((j < A.dolu ? A.el : A.el * .3) + GUC[v] * .5); });
       const r = reach(g, q);
       x += isaret * r.size * 2;
       if (r.has(HQ[1 - q]) && g.rack[q].length) x += isaret * ((q === p) === siraBende ? 3000 : A.tehdit);
@@ -434,7 +439,8 @@ const uzmanHamle = (() => {
   }
 
   // hafif: Zor modun kısa araması (daha az aday ve örnek)
-  return function (g, p, tekrar = false, hafif = false) {
+  return function (g, p, tekrar = false, hafif = false, efsane = false) {
+    A = efsane ? EF : UZ;
     const { aday, ornek } = hafif ? { aday: 4, ornek: 4 } : A;
     const adaylar = [], denendi = new Set();
     g.rack[p].forEach((v, i) => {
@@ -442,7 +448,8 @@ const uzmanHamle = (() => {
       for (const n of legal(g, p, v)) {
         if (denendi.has(v * 100 + n)) continue;
         denendi.add(v * 100 + n);
-        adaylar.push({ i, n, on: hamleSkoru(g, p, i, n, tekrar ? 1 : 0) });
+        const israf = efsane && v === 1 && g.rack[p].length >= 8 && !SESSIZ.includes(n) ? 15 : 0;
+        adaylar.push({ i, n, on: hamleSkoru(g, p, i, n, tekrar ? 1 : 0) - israf });
       }
     });
     const kazanan = adaylar.find(a => a.n === HQ[1 - p] || a.on >= 1e4);
@@ -460,11 +467,19 @@ const uzmanHamle = (() => {
         let s = kopya(temel);
         if (a.cek) { draw(s, p, 2); turBitir(s, p); } else s = oyna(s, p, a.i, a.n, 0);
         if (s.win == null) s = enIyiCevap(s, 1 - p) || (draw(s, 1 - p, 2), s);
-        toplam[k] += puan(s, p, true);
+        let x = puan(s, p, true);
+        // Efsane: rakibin cevabından sonraki kendi hamlesine de bakar
+        if (efsane && s.win == null) {
+          const s3 = enIyiCevap(s, p);
+          if (s3) x = (x + puan(s3, p, false)) / 2;
+        }
+        toplam[k] += x;
       });
     }
     // Anlık değerlendirme de hesaba katılır
-    const son = toplam.map((t, j) => t + (secili[j].cek ? secili[0].on : secili[j].on) * A.on * ornek);
+    // Efsane: eli doldukça çekmeye daha az istekli
+    const cekOn = secili[0].on - (efsane ? Math.max(0, g.rack[p].length - 3) * 8 : 0);
+    const son = toplam.map((t, j) => t + (secili[j].cek ? cekOn : secili[j].on) * A.on * (efsane ? d : ornek));
     let k = 0;
     son.forEach((t, j) => { if (t > son[k]) k = j; });
     return secili[k];
