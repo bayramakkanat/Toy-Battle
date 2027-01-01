@@ -11,8 +11,9 @@ body #deste{flex-direction:column-reverse;gap:6px;margin:0;width:calc(var(--k) +
 body #deste .isk-kutu{display:none}
 body #deste button{width:var(--k);height:calc(var(--k)*1.333 + 12px)}
 body #deste button svg{width:var(--k)}
-body #iskarta button,body #iskarta.sec button[data-i]{width:var(--k)}
-body #iskarta .taslar{min-height:calc(var(--k)*1.333 + 6px)}
+/* Iskarta sabit boyda, tek satır: karolar ıstakadakiyle aynı boyda; sığmayınca (çok tür olunca) birlikte küçülür */
+body #iskarta .taslar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,var(--k));justify-content:start;align-content:center;box-sizing:border-box;height:calc(var(--k)*1.333 + 12px)}
+body #iskarta .taslar button,body #iskarta.sec .taslar button[data-i]{width:100%;min-width:0}
 body #rakip{width:100%;max-width:none;margin:0}
 body #rack{margin:0}
 }

@@ -67,7 +67,8 @@
   modal.onclick = (e) => { if (e.target === modal) modal.close(); };
 
   function kalpSec(idx) {
-    const hedefBtn = $('iskarta')?.querySelector(`.taslar.ben button[data-i="${idx}"]`);
+    // Gizli PC ıskartasında aynı askerler tek karo olduğu için askere göre bulunur
+    const hedefBtn = $('iskarta')?.querySelector(`.taslar.ben button[data-v="${s.at[0][idx]}"][data-i]`);
     if (hedefBtn) hedefBtn.click();
   }
 

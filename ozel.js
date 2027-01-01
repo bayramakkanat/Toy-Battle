@@ -10,7 +10,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #rack{grid-template-columns:repeat(8,minmax(0,1fr));align-content:center;width:100%;min-height:0;aspect-ratio:11/2;padding:6px}
 #rack button{width:100%;min-width:0;align-self:center}#rack button svg{display:block}
 #rakip{grid-template-columns:repeat(8,36px);width:max-content;min-height:0;height:62px;margin:0 auto;padding:6px;align-items:center}
-#iskarta button{width:32px;padding:0;background:none;box-shadow:none;border:0;opacity:1;cursor:default}
+#iskarta button{position:relative;width:32px;padding:0;background:none;box-shadow:none;border:0;opacity:1;cursor:default}
+#iskarta .adet{position:absolute;right:-2px;bottom:-2px;z-index:1;min-width:24px;line-height:24px;padding:0 3px;border-radius:12px;background:#ffd45c;color:#3b2800;font:800 14px/24px system-ui}
 #iskarta.sec button[data-i]{width:46px;cursor:pointer;filter:drop-shadow(0 0 5px #ffd45c)}#iskarta svg{width:100%;display:block}
 /* XB-42'nin attığı karo ıskartada 2 kez parlar (oyuncunun seçtiği rakip karosu hariç) */
 #iskarta button.yeni{position:relative;z-index:2;animation:parla 1.7s ease-in-out both}
@@ -31,9 +32,10 @@ $('rakip').insertAdjacentHTML('afterend','<div id="iskarta" aria-label="Iskarta"
 let atilanUcan=false;
 function iskartaSirasi(p,sec){ // yazısız alan: üstte rakip (kırmızı), altta sen (mavi)
 const gecen=s.yeni?Date.now()-s.yeni.t:Infinity; // yeniden çizimde parlama kaldığı yerden sürer
-const taslar=s.at[p].map((v,i)=>[v,i]).sort((a,b)=>a[0]-b[0]).map(([v,i])=>{const yeni=s.yeni&&s.yeni.p===p&&s.yeni.i===i;
-const parlaMi=yeni&&!atilanUcan&&gecen<1700;
-return`<button ${yeni?'data-yeni="1" ':''}${parlaMi?`class="yeni" style="animation-delay:-${gecen}ms"`:yeni&&atilanUcan?'style="visibility:hidden"':''} ${!p&&sec?`data-i="${i}"`:'disabled'} title="${T[v][1]}" aria-label="${T[v][1]} ${v||'J'}">${tile(v,p)}</button>`}).join('');
+// Aynı askerler tek karoda toplanır, adedi üstünde yazar (alan büyümez)
+const taslar=[...new Set(s.at[p])].sort((a,b)=>a-b).map(v=>{const i=s.at[p].indexOf(v),adet=s.at[p].filter(x=>x===v).length,yeni=s.yeni&&s.yeni.p===p&&s.at[p][s.yeni.i]===v;
+const parlaMi=yeni&&!atilanUcan&&gecen<1700,ucuyor=yeni&&atilanUcan,gorunen=ucuyor?adet-1:adet; // uçan karo varana kadar sayılmaz
+return`<button data-v="${v}" ${yeni?'data-yeni="1" ':''}${parlaMi?`class="yeni" style="animation-delay:-${gecen}ms"`:ucuyor&&!gorunen?'style="visibility:hidden"':''} ${!p&&sec?`data-i="${i}"`:'disabled'} title="${T[v][1]}" aria-label="${T[v][1]} ${v||'J'}, ${adet} adet">${tile(v,p)}${gorunen>1?`<i class="adet">×${gorunen}</i>`:''}</button>`}).join('');
 return`<div class="taslar ${p?'':'ben'}" aria-label="${p?'Rakibin ıskartası':'Senin ıskartan'}">${taslar}</div>`}
 
 // XB-42 ile seçilen rakip karosu yerinde dönüp açılır, sonra ıskartadaki yerine uçar
