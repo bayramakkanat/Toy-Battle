@@ -534,6 +534,13 @@
     gonder({ tur: 'hamle', islem: { tip: 'cek' } });
   };
 
+  const eskiKullanClick = $('kullan').onclick;
+  $('kullan').onclick = function () {
+    if (!ONLINE.aktif || mode !== 'yetenek') return eskiKullanClick && eskiKullanClick.call(this);
+    if (s.turn !== 0 || s.win != null) return;
+    gonder({ tur: 'hamle', islem: { tip: 'kullan' } });
+  };
+
   const eskiSkipClick = $('skip').onclick;
   $('skip').onclick = function () {
     if (!ONLINE.aktif) return eskiSkipClick && eskiSkipClick.call(this);

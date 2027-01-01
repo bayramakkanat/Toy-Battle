@@ -165,6 +165,7 @@ function durumCevir(oda, koltuk) {
     win: s.win == null ? null : mP(s.win),
     turn: mP(s.turn),
     from: s.from == null ? null : mN(s.from),
+    teklif: s.teklif || null,
     son: s.son ? { n: mN(s.son.n), p: mP(s.son.p), tur: s.son.tur, t: s.son.t } : null,
     yeni: s.yeni ? { p: mP(s.yeni.p), i: s.yeni.i, t: s.yeni.t } : null,
     geri: s.geri ? { p: mP(s.geri.p), v: s.geri.v } : null
@@ -225,7 +226,9 @@ function turBitir(oda) {
     const k = s.kuyruk.shift();
     if (k.tur === 'star') {
       if (s.rack[p].length < 8 && s.res[p].length) {
-        engine.draw(s, p, 1);
+        s.teklif = { cek: 1, us: true };
+        oda.mode = 'yetenek';
+        return;
       }
       continue;
     }
@@ -236,10 +239,6 @@ function turBitir(oda) {
     if (k.tur === 'kilit') {
       const acik = s.rack[1 - p].map((_, j) => j).filter(j => !engine.kapali(s, 1 - p, j));
       if (acik.length) {
-        if (acik.length === 1) {
-          s.kilit.push({ p: 1 - p, i: acik[0] });
-          continue;
-        }
         oda.mode = 'kilit';
         return;
       }
@@ -299,8 +298,13 @@ function hamleIsle(oda, koltuk, islem) {
       oda.mode = 'at';
       return { olay: { tip: 'koy', p: koltuk, n, v } };
     }
-    if (v === 1) engine.draw(s, koltuk, 2);
-    if (v === 6) engine.draw(s, koltuk, 1);
+    // Asker çekme yeteneği isteğe bağlı: oyuncuya sorulur
+    const cek = Math.min(v === 1 ? 2 : v === 6 ? 1 : 0, 8 - s.rack[koltuk].length, s.res[koltuk].length);
+    if (cek > 0) {
+      s.teklif = { cek, v };
+      oda.mode = 'yetenek';
+      return { olay: { tip: 'koy', p: koltuk, n, v } };
+    }
     const ts = v === 3 ? engine.targets(s, koltuk, n) : [];
     if (v === 2 && s.rack[koltuk].some((x, j) => !engine.kapali(s, koltuk, j) && engine.legal(s, koltuk, x).length)) {
       oda.mode = 'extra';
@@ -356,6 +360,13 @@ function hamleIsle(oda, koltuk, islem) {
     s.kilit.push({ p: opp, i });
     turBitir(oda);
     return { olay: { tip: 'kilit', p: opp, i } };
+  }
+
+  if (tip === 'kullan') {
+    if (oda.mode !== 'yetenek') return { hata: 'Kullanilacak bir yetenek yok.' };
+    engine.draw(s, koltuk, s.teklif.cek);
+    turBitir(oda);
+    return { olay: { tip: 'kullan', p: koltuk } };
   }
 
   if (tip === 'atla') {
