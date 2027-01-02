@@ -127,7 +127,7 @@ function cilaKatman() {
       }
     });
     if (kEk) {
-      const t = window.ONLINE?.aktif && ONLINE.koltuk === 1
+      const t = window.ONLINE?.aktif && ONLINE.koltuk === 1 && !HARITALAR[ONLINE.harita]?.yeni
         ? (ONLINE.harita === 'sahil' ? 'translate(0 166.7) scale(1 -1)' : 'rotate(180 50 83.35)')
         : '';
       ek += t ? `<g transform="${t}">${kEk}</g>` : kEk;

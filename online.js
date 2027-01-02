@@ -13,6 +13,7 @@
     sessizAyril: false
   };
   window.ONLINE = ONLINE;
+  ONLINE.gonder = veri => gonder(veri);
   const KAYIT = 'tb-oda';
   const kaydet = () => { try { sessionStorage.setItem(KAYIT, JSON.stringify({ kod: ONLINE.kod, anahtar: ONLINE.anahtar })); } catch {} };
   const kayitOku = () => { try { return JSON.parse(sessionStorage.getItem(KAYIT)); } catch { return null; } };
@@ -342,7 +343,7 @@
       git();
       const m = HARITALAR[msg.harita];
       // Kırmızı oyuncu masanın karşı tarafında: Sahil'de üs koordinatları 180° döner (kendi karargâhı altta)
-      const sahilDon = msg.harita === 'sahil' && msg.koltuk === 1;
+      const sahilDon = (msg.harita === 'sahil' || !!m.yeni) && msg.koltuk === 1;
       const don = ([x, y]) => (sahilDon ? [100 - x, 166.7 - y] : [x, y]);
       P.splice(0, P.length, ...m.P.map(don));
       E.splice(0, E.length, ...m.E);
@@ -350,6 +351,7 @@
       STAR.splice(0, STAR.length, ...m.STAR);
       HQ.splice(0, 2, ...(sahilDon ? [...m.HQ].reverse() : m.HQ));
       N.splice(0, N.length, ...P.map((_, i) => E.filter(e => e.includes(i)).map(e => e[0] + e[1] - i)));
+      ozelAyarla(m, sahilDon && !!m.yeni);
       TUR = m.tur;
       MED = (m.yildiz || []).map(l => l.map(don));
       GOAL = m.GOAL;
@@ -428,7 +430,7 @@
         }
       }
       if (s.win != null) {
-        const o = s, kale = topOf(o, HQ[1 - o.win])?.p === o.win;
+        const o = s, kale = HQS[1 - o.win].some(h => topOf(o, h)?.p === o.win);
         setTimeout(() => {
           if (!ONLINE.aktif || s !== o) return;
           sonucYaz(o, kale);
@@ -589,7 +591,7 @@
   // Misafir (koltuk 1) icin harita arka planini ve bos yuva yamalarini cevir (kirmizi HQ altta olsun)
   const eskiBosYuvalar = bosYuvalar;
   bosYuvalar = function () {
-    if (!ONLINE.aktif || ONLINE.koltuk !== 1) return eskiBosYuvalar();
+    if (!ONLINE.aktif || ONLINE.koltuk !== 1 || HARITALAR[ONLINE.harita].yeni) return eskiBosYuvalar();
     // Yamalar haritanın özgün koordinatıyla hazırlanır, sonra resimle birlikte döndürülür
     const sakla = MED;
     MED = HARITALAR[ONLINE.harita].yildiz;

@@ -42,6 +42,11 @@ const HARITALAR = {
   }
 };
 
+// Yeni haritalar haritalar.js'ten gelir. Sunucu dugumleri cevirmez: kirmizi oyuncunun gorunumunu istemci 180 derece dondurur.
+for (const [ad, h] of Object.entries(require('./haritalar.js'))) {
+  HARITALAR[ad] = { ...h, ayna: h.P.map((_, i) => i) };
+}
+
 // Her harita icin bolge ayna eslemesini otomatik hesapla
 for (const h of Object.values(HARITALAR)) {
   const anahtar = ns => [...ns].sort((a, b) => a - b).join(',');
@@ -168,7 +173,8 @@ function durumCevir(oda, koltuk) {
     teklif: s.teklif || null,
     son: s.son ? { n: mN(s.son.n), p: mP(s.son.p), tur: s.son.tur, t: s.son.t } : null,
     yeni: s.yeni ? { p: mP(s.yeni.p), i: s.yeni.i, t: s.yeni.t } : null,
-    geri: s.geri ? { p: mP(s.geri.p), v: s.geri.v } : null
+    geri: s.geri ? { p: mP(s.geri.p), v: s.geri.v } : null,
+    us: s.us || null // yalniz yeni haritalarda; dugum numaralari cevrilmez
   };
 }
 
@@ -224,6 +230,14 @@ function turBitir(oda) {
   s.kuyruk = engine.kuyrukTemizle(s, p);
   while (s.kuyruk.length) {
     const k = s.kuyruk.shift();
+    if (k.tur === 'geri' || k.tur === 'it') {
+      if ((k.tur === 'geri' ? engine.geriHedefleri(s, p, k.n) : engine.itKaynaklari(s, p, k.n)).length) {
+        s.us = { n: k.n };
+        oda.mode = k.tur;
+        return;
+      }
+      continue;
+    }
     if (k.tur === 'star') {
       if (s.rack[p].length < 8 && s.res[p].length) {
         s.teklif = { cek: 1, us: true };
@@ -281,14 +295,11 @@ function hamleIsle(oda, koltuk, islem) {
     if (!engine.legal(s, koltuk, v).includes(n)) return { hata: 'Gecersiz hamle.' };
 
     engine.put(s, koltuk, i, n);
-    const boy = s.st[n].length;
     if (s.win != null) {
       oda.mode = 'play';
       return { olay: { tip: 'koy', p: koltuk, n, v } };
     }
-    if (h.STAR.includes(n)) s.kuyruk.push({ tur: 'star', n, h: boy });
-    if (h.KALP.includes(n)) s.kuyruk.push({ tur: 'kalp', n, h: boy });
-    if (h.KILIT.includes(n)) s.kuyruk.push({ tur: 'kilit', n, h: boy });
+    engine.usKuyrugu(s, n);
 
     if (h.SESSIZ.includes(n)) {
       turBitir(oda);
@@ -369,8 +380,27 @@ function hamleIsle(oda, koltuk, islem) {
     return { olay: { tip: 'kullan', p: koltuk } };
   }
 
+  if (tip === 'us_sec') {
+    if (!['geri', 'it', 'it2'].includes(oda.mode)) return { hata: 'Us secimi beklenmiyor.' };
+    const n = Number(islem.n);
+    const gecerli = oda.mode === 'geri' ? engine.geriHedefleri(s, koltuk, s.us.n)
+      : oda.mode === 'it' ? engine.itKaynaklari(s, koltuk, s.us.n) : engine.itHedefleri(s, s.us.m);
+    if (!gecerli.includes(n)) return { hata: 'Gecersiz hedef.' };
+    if (oda.mode === 'it') {
+      s.us = { n: s.us.n, m: n };
+      oda.mode = 'it2';
+      return { olay: { tip: 'us', p: koltuk } };
+    }
+    if (oda.mode === 'geri') engine.geriUygula(s, koltuk, n);
+    else engine.itUygula(s, koltuk, s.us.m, n);
+    if (s.win != null) oda.mode = 'play';
+    else turBitir(oda);
+    return { olay: { tip: 'us', p: koltuk } };
+  }
+
   if (tip === 'atla') {
     if (oda.mode === 'play') return { hata: 'Atlanacak bir yetenek yok.' };
+    if (oda.mode === 'kilit' && h.ZORUNLU) return { hata: 'Bu etki zorunlu.' };
     turBitir(oda);
     return { olay: { tip: 'atla', p: koltuk } };
   }

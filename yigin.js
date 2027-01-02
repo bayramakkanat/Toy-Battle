@@ -15,7 +15,7 @@ $('yigin').showModal();return true}
 
 const usBul=e=>{const g=e.target.closest('g[data-n]');return g?+g.dataset.n:null};
 $('map').addEventListener('click',e=>{const n=usBul(e);if(n==null)return;
-const hamle=s.turn===0&&s.win==null&&(mode==='robot'?targets(s,0,s.from).includes(n):sel!=null&&legal(s,0,s.rack[0][sel]).includes(n));
+const hamle=s.turn===0&&s.win==null&&(usHedefleri().length?usHedefleri().includes(n):mode==='robot'?targets(s,0,s.from).includes(n):sel!=null&&legal(s,0,s.rack[0][sel]).includes(n));
 if(!hamle&&yiginAc(n))e.stopPropagation()},true);
 $('map').addEventListener('contextmenu',e=>{const n=usBul(e);if(n!=null&&yiginAc(n))e.preventDefault()});
 // Dokunmatik cihazlarda uzun basınca yığını aç

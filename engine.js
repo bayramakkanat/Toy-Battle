@@ -19,6 +19,15 @@ const R = [[[1,2,4],1],[[1,3,6,4],2],[[2,4,7,5],2],[[4,6,9,7],3],[[6,8,11,9],2],
 const HQ = [0, 13];
 const STAR = [3, 5, 8, 10];
 let GOAL = 7, KALP = [], KILIT = [], SINIR = [], SESSIZ = [];
+// HQS: her oyuncunun karargâhları (bazı haritalarda 2 tane). GERI/IT: Kale ve Yanardağ üsleri; IZIN: üsse konabilen sayılar
+const HQS = [[0], [13]];
+let GERI = [], IT = [], IZIN = {}, KANCASIZ = false;
+function ozelAyarla(m, ters = false) {
+  const h = m.HQS || m.HQ.map(x => [x]);
+  HQS.splice(0, 2, ...(ters ? [h[1], h[0]] : h));
+  GERI = m.GERI || []; IT = m.IT || []; IZIN = m.IZIN || {}; KANCASIZ = !!m.KANCASIZ;
+}
+const karargah = n => HQS[0].includes(n) || HQS[1].includes(n);
 let ZORLUK = 'normal', HIZ = 1; // HIZ: 1 normal, 0.55 hızlı
 
 const usta = () => ZORLUK === 'uzman' || ZORLUK === 'efsane';
@@ -27,7 +36,7 @@ const topOf = (g, n) => g.st[n][g.st[n].length - 1];
 
 // Bir oyuncunun karargâhından kendi askerleriyle kesintisiz bağlı tüm komşu üsler
 function reach(g, p) {
-  const seen = new Set([HQ[p]]), q = [HQ[p]], out = new Set();
+  const seen = new Set(HQS[p]), q = [...HQS[p]], out = new Set();
   while (q.length) {
     for (const m of N[q.shift()]) {
       out.add(m);
@@ -42,7 +51,7 @@ function reach(g, p) {
 
 // Karargâhtan hedef üsse giden en kısa bağlı yolun kenarları (vurgulama için)
 function reachPath(g, p, target) {
-  const prev = new Map([[HQ[p], null]]), q = [HQ[p]];
+  const prev = new Map(HQS[p].map(h => [h, null])), q = [...HQS[p]];
   while (q.length) {
     const u = q.shift();
     for (const m of N[u]) {
@@ -65,10 +74,11 @@ function legal(g, p, v) {
   const r = reach(g, p);
   return P.map((_, n) => n).filter(n => {
     if (SINIR.includes(n) && v > 0 && v < 4) return false;
-    if (n === HQ[p]) return false;
-    if (n === HQ[1 - p]) return r.has(n);
+    if (IZIN[n] && !IZIN[n].includes(v)) return false;
+    if (HQS[p].includes(n)) return false;
+    if (HQS[1 - p].includes(n)) return r.has(n);
     const t = topOf(g, n);
-    return (v === 4 || r.has(n)) && (!t || t.p === p || v === 0 || t.v === 0 || v > t.v);
+    return ((v === 4 && !(KANCASIZ && SESSIZ.includes(n))) || r.has(n)) && (!t || t.p === p || v === 0 || t.v === 0 || v > t.v);
   });
 }
 
@@ -102,12 +112,12 @@ function put(g, p, i, n) {
   const v = g.rack[p].splice(i, 1)[0];
   g.st[n].push({ p, v });
   g.son = { n, p, tur: 'koy', t: Date.now() };
-  if (n === HQ[1 - p]) g.win = p;
+  if (HQS[1 - p].includes(n)) g.win = p;
   else score(g, p);
   return v;
 }
 
-const targets = (g, p, n) => N[n].filter(m => !HQ.includes(m) && topOf(g, m)?.p === 1 - p);
+const targets = (g, p, n) => N[n].filter(m => !karargah(m) && topOf(g, m)?.p === 1 - p);
 
 function zapAt(g, p, n) {
   const t = g.st[n].pop();
@@ -120,6 +130,58 @@ function zapAt(g, p, n) {
 function canActState(g, p) {
   return (g.res[p].length && g.rack[p].length < 8) ||
     g.rack[p].some((v, i) => !kapali(g, p, i) && legal(g, p, v).length);
+}
+
+// Yerleştirilen üssün özel etkisini sıraya al
+function usKuyrugu(g, n) {
+  const h = g.st[n].length;
+  for (const [liste, tur] of [[STAR, 'star'], [KALP, 'kalp'], [KILIT, 'kilit'], [GERI, 'geri'], [IT, 'it']]) {
+    if (liste.includes(n)) g.kuyruk.push({ tur, n, h });
+  }
+}
+
+// Kale Geçidi: üsteki BAŞKA bir askerini ıstakaya geri al
+const geriHedefleri = (g, p, n) => (g.rack[p].length >= 8 ? [] :
+  P.map((_, m) => m).filter(m => m !== n && !karargah(m) && topOf(g, m)?.p === p));
+function geriUygula(g, p, m) {
+  const t = g.st[m].pop();
+  g.rack[p].push(t.v);
+  g.son = null;
+  score(g, p);
+  return t;
+}
+
+// Yanardağ: üsse komşu rakip askeri (kaynak), kendi üssünün komşusu bir üsse (hedef) sürülür; yerleştirme kuralı aranmaz
+const itHedefleri = (g, m) => N[m].filter(k => !karargah(k));
+const itKaynaklari = (g, p, n) => targets(g, p, n).filter(m => itHedefleri(g, m).length);
+function itUygula(g, p, m, hedef) {
+  const t = g.st[m].pop();
+  g.st[hedef].push(t);
+  g.son = { n: hedef, p: t.p, tur: 'koy', t: Date.now() };
+  score(g, p);
+  return t;
+}
+
+// Bilgisayarın geri alma / sürme kararı: yalnız konumu iyileştiriyorsa uygular
+const GERI_DEGER = [20, 14, 18, 17, 15, 12, 9, 16];
+function otoUs(g, p, tur, n) {
+  const olc = x => {
+    let sc = value(x, p, n);
+    // Rakibin elinin büyüklüğüne göre: karargâhıma açık yol bırakan seçim zaten value içinde cezalanır
+    R.forEach(([ns, m], i) => { if (x.claim[i] == null && ns.filter(k => topOf(x, k)?.p === 1 - p).length === ns.length - 1) sc -= m * 6; });
+    return sc;
+  };
+  let en = null, sc = olc(g);
+  const dene = (uygula, ek) => {
+    const k = structuredClone(g);
+    uygula(k);
+    const x = olc(k) + ek;
+    if (x > sc) { sc = x; en = uygula; }
+  };
+  if (tur === 'geri') for (const m of geriHedefleri(g, p, n)) dene(k => geriUygula(k, p, m), GERI_DEGER[topOf(g, m).v]);
+  else for (const m of itKaynaklari(g, p, n)) for (const h of itHedefleri(g, m)) dene(k => itUygula(k, p, m, h), 0);
+  if (en) en(g);
+  return !!en;
 }
 
 // Özel üs kuyruğunu yerleştirme sırasıyla işle; kapatılan/atılan askerin etkisini atla
@@ -166,11 +228,11 @@ function value(g, p, n) {
   const o = 1 - p;
   let x = (g.med[p] - g.med[o]) * 60;
   const r = reach(g, o);
-  if (r.has(HQ[p]) && g.rack[o].length) x -= 500;
-  if (reach(g, p).has(HQ[o])) x += 120;
+  if (HQS[p].some(h => r.has(h)) && g.rack[o].length) x -= 500;
+  if (HQS[o].some(h => reach(g, p).has(h))) x += 120;
   P.forEach((_, m) => {
     const t = topOf(g, m);
-    if (t && !HQ.includes(m)) x += (t.p === p ? 1 : -1) * 8;
+    if (t && !karargah(m)) x += (t.p === p ? 1 : -1) * 8;
   });
   for (const [ns, m] of R) {
     const c = ns.filter(k => topOf(g, k)?.p === p).length;
@@ -178,6 +240,8 @@ function value(g, p, n) {
   }
   if (KALP.includes(n) && g.at[p].length && g.rack[p].length < 8) x += 10 + (g.at[p].includes(0) ? 8 : Math.max(...g.at[p]) * 1.2);
   if (KILIT.includes(n) && g.rack[o].length) x += 8;
+  if (GERI.includes(n) && g.rack[p].length < 8) x += 5;
+  if (IT.includes(n) && targets(g, p, n).length) x += 14;
   if (STAR.includes(n) && g.res[p].length && g.rack[p].length < 8) x += 7;
   return x + (p ? P[n][1] : -P[n][1]) * .3;
 }
@@ -216,7 +280,8 @@ function enIyiJumboHedefi(g, p, from) {
     let sc = value(g2, p, m) + t.v * 3;
     if (ileri) {
       // Rakip karargâh bağlantısını kesmek büyük avantaj
-      if (!reach(g2, 1 - p).has(HQ[p])) sc += usta() ? 28 : 15;
+      const r2 = reach(g2, 1 - p);
+      if (!HQS[p].some(h => r2.has(h))) sc += usta() ? 28 : 15;
     }
     if (usta()) sc -= uzmanKarsiTehdit(g2, p) * .5;
     if (!best || sc > best.skor) best = { n: m, skor: sc };
@@ -310,7 +375,7 @@ function hamleSkoru(base, p, i, n, derinlik = 0) {
   if (usta()) {
     x -= uzmanKarsiTehdit(g, p) * .6;
     // Kritik taşları (Vakvak/Dino) gereksiz yere harcamaktan kaçın
-    if ((v === 0 || v === 7) && g.med[p] === base.med[p] && !reach(g, p).has(HQ[1 - p])) x -= (v === 0 ? 12 : 5);
+    if ((v === 0 || v === 7) && g.med[p] === base.med[p] && !HQS[1 - p].some(h => reach(g, p).has(h))) x -= (v === 0 ? 12 : 5);
     return x + Math.random() * .6;
   }
   return x + Math.random() * 5;
@@ -361,7 +426,7 @@ const uzmanHamle = (() => {
       g.rack[q].forEach((v, j) => { x += isaret * ((j < A.dolu ? A.el : A.el * .3) + GUC[v] * .5); });
       const r = reach(g, q);
       x += isaret * r.size * 2;
-      if (r.has(HQ[1 - q]) && g.rack[q].length) x += isaret * ((q === p) === siraBende ? 3000 : A.tehdit);
+      if (HQS[1 - q].some(h => r.has(h)) && g.rack[q].length) x += isaret * ((q === p) === siraBende ? 3000 : A.tehdit);
     }
     return x;
   }
@@ -370,7 +435,8 @@ const uzmanHamle = (() => {
     g.kuyruk = kuyrukTemizle(g, p);
     while (g.kuyruk.length) {
       const k = g.kuyruk.shift();
-      if (k.tur === 'star') draw(g, p, 1);
+      if (k.tur === 'geri' || k.tur === 'it') otoUs(g, p, k.tur, k.n);
+      else if (k.tur === 'star') draw(g, p, 1);
       else if (k.tur === 'kalp' && g.at[p].length && g.rack[p].length < 8) {
         let j = 0;
         g.at[p].forEach((v, i) => { if (GUC[v] > GUC[g.at[p][j]]) j = i; });
@@ -387,10 +453,7 @@ const uzmanHamle = (() => {
   function oyna(g, p, i, n, derin) {
     const v = put(g, p, i, n);
     if (g.win != null) return g;
-    const h = g.st[n].length;
-    if (STAR.includes(n)) g.kuyruk.push({ tur: 'star', n, h });
-    if (KALP.includes(n)) g.kuyruk.push({ tur: 'kalp', n, h });
-    if (KILIT.includes(n)) g.kuyruk.push({ tur: 'kilit', n, h });
+    usKuyrugu(g, n);
     if (!SESSIZ.includes(n)) {
       if (v === 1) draw(g, p, 2);
       if (v === 6) draw(g, p, 1);
@@ -452,7 +515,7 @@ const uzmanHamle = (() => {
         adaylar.push({ i, n, on: hamleSkoru(g, p, i, n, tekrar ? 1 : 0) - israf });
       }
     });
-    const kazanan = adaylar.find(a => a.n === HQ[1 - p] || a.on >= 1e4);
+    const kazanan = adaylar.find(a => HQS[1 - p].includes(a.n) || a.on >= 1e4);
     if (kazanan) return { i: kazanan.i, n: kazanan.n };
     adaylar.sort((a, b) => b.on - a.on);
     const secili = adaylar.slice(0, aday);
@@ -488,7 +551,7 @@ const uzmanHamle = (() => {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    T, P, E, N, R, HQ, STAR,
+    T, P, E, N, R, HQ, HQS, STAR, ozelAyarla, karargah, usKuyrugu, geriHedefleri, geriUygula, itKaynaklari, itHedefleri, itUygula, otoUs,
     setHarita(h) {
       P.splice(0, P.length, ...h.P);
       E.splice(0, E.length, ...h.E);
@@ -496,6 +559,7 @@ if (typeof module !== 'undefined' && module.exports) {
       STAR.splice(0, STAR.length, ...h.STAR);
       HQ.splice(0, 2, ...h.HQ);
       N.splice(0, N.length, ...P.map((_, i) => E.filter(e => e.includes(i)).map(e => e[0] + e[1] - i)));
+      ozelAyarla(h);
       GOAL = h.GOAL; KALP = h.KALP || []; KILIT = h.KILIT || []; SINIR = h.SINIR || []; SESSIZ = h.SESSIZ || [];
     },
     uzmanHamle, kapali, topOf, reach, reachPath, legal, draw, score, kilitKaydir, put, targets, zapAt, canActState, kuyrukTemizle, yeniOyun, value, risk, enIyiJumboHedefi, enIyiKalpSecimi, uzmanKarsiTehdit, hamleSkoru, setZorluk(z) { ZORLUK = z; }

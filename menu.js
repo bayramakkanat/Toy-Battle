@@ -96,9 +96,9 @@ $('neden').textContent=kale?(w?'Karargâhın ele geçirildi.':'Rakip karargâhı
 // Karargâhla bitişte oyunu bitiren asker, diğerlerinde büyük madalya
 // Şeritteki madalyonla aynı vektör çizim
 const yildiz=()=>`<svg class="yil" viewBox="0 0 100 100">${madalyonNet(50,50,50)}</svg>`;
-$('arma').innerHTML=kale?tile(topOf(o,HQ[1-w]).v,w):yildiz();
+$('arma').innerHTML=kale?tile(topOf(o,HQS[1-w].find(h=>topOf(o,h)?.p===w)).v,w):yildiz();
 // Her satır haritadaki şeridin kendi yarısıdır (yatay): solda büyük hedef rozeti, sağa doğru dolar.
-const satirSerit=p=>{const kirmizi=p^TAKIM,bes=GOAL===5,boy=bes?5152:5880,orta=bes?2579:2934,img=`img/madalya${bes?5:''}.png`;
+const satirSerit=p=>{if(GOAL!==5&&GOAL!==7)return`<svg class="serit" viewBox="0 0 ${GOAL*360} 552"><rect width="${GOAL*360}" height="552" rx="140" fill="#0008"/>${Array.from({length:GOAL},(_,i)=>i<o.med[p]?`<g class="f" style="animation-delay:${.3+i*.07}s">${madalyonNet(180+i*360,276,160)}</g>`:`<circle cx="${180+i*360}" cy="276" r="140" fill="${COL(p)[2]}"/>`).join('')}</svg>`;const kirmizi=p^TAKIM,bes=GOAL===5,boy=bes?5152:5880,orta=bes?2579:2934,img=`img/madalya${bes?5:''}.png`;
 const yuva=kirmizi?(bes?[676,1149,1625,2099]:YUVA[0]):(bes?[4475,3996,3523,3047]:YUVA[1]);
 // X: rozet ucundan uzaklık
 const X=v=>kirmizi?v:boy-v;
@@ -202,6 +202,7 @@ const sayfalar=()=>[
 ['Askerler (1/2)',askerler(0,4)],
 ['Askerler (2/2)',askerler(4,8)],
 ['Özel üsler',`<div class="iki us">${USLER.map(([,a],i)=>{const[b,...c]=a.split(': ');return satir(us(i),b,c.join(': '))}).join('')}</div>`],
+['Yeni haritalar',`<div class="iki">${Object.values(YENI_HARITALAR).map(m=>`<div class="satir"><div><b>${m.baslik}</b> (${m.GOAL} madalya)<br>${m.bilgi}</div></div>`).join('')}</div>`],
 ['Oyunun sonu',`<p>Karargâh ele geçirilince veya madalya hedefine ulaşılınca oyun hemen biter.</p>${sira(k(7),'➜',gor(['turnuva2',50.6,149]))}<p>Sırası gelen oyuncu ne asker çekebiliyor ne yerleştirebiliyorsa oyun yine biter: <b>madalyası çok olan</b> kazanır.</p><p>Madalyalar eşitse hamle yapamayan oyuncu kaybeder.</p>`]];
 let no=0,toplam=0;
 function sayfaAc(n){no=Math.max(0,Math.min(toplam-1,n));$('rehber').querySelectorAll('.sayfa').forEach((e,i)=>{e.hidden=i!==no;if(i===no)e.scrollTop=0});
@@ -239,7 +240,7 @@ const menuCiz=render;
 render=function(){menuCiz();
 if($('ana').open)vitrin(); // karo görselleri yüklenince yenilenir
 if(oynandi&&s.win!=null&&sayildi!==s){sayildi=s;const i=oku(),son=s.win?'m':'g';i[son]++;i.z=i.z||{};i.z[ZORLUK]=i.z[ZORLUK]||{g:0,m:0};i.z[ZORLUK][son]++;try{localStorage.setItem('tb-ist',JSON.stringify(i))}catch{}
-const o=s,kale=topOf(o,HQ[1-o.win])?.p===o.win; // karargah ele geçirildiyse beklenecek madalya uçuşu yok
+const o=s,kale=HQS[1-o.win].some(h=>topOf(o,h)?.p===o.win); // karargah ele geçirildiyse beklenecek madalya uçuşu yok
 setTimeout(()=>{if(s!==o)return;sonucYaz(o,kale);git('son')},kale?1200:2800)}};
 // Ana menünün sağ üstünde tam ekran simgesi (tarayıcı desteklemiyorsa gizlenir)
 $('ana').insertAdjacentHTML('beforeend','<button id="atam" style="position:absolute;top:14px;right:28px;font-size:22px;min-width:48px" title="Tam ekran aç/kapat" aria-label="Tam ekran aç/kapat">⛶</button>');
