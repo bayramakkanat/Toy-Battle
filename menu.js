@@ -36,11 +36,26 @@ const ekran=(id,ic)=>document.body.insertAdjacentHTML('beforeend',`<dialog class
 const geri='<div class="dizi"><button data-git="ana">← Geri</button></div>';
 const vitrin=()=>{document.querySelector('.vitrin').innerHTML=[[4,0],[0,0],[7,1]].map(([v,p])=>`<span>${tile(v,p)}</span>`).join('')};
 ekran('ana',`<h2>TOY BATTLE</h2><div class="vitrin"></div><div class="dizi">
-<button id="devam">Devam et</button><button class="altin" data-git="sec">▶ Oyna</button><button data-git="rehber">Nasıl oynanır?</button><button data-git="ayar">Ayarlar ve istatistik</button></div>
+<button id="devam">Devam et</button><button class="altin" data-git="sec">▶ Oyna</button><button data-git="rehber">Nasıl oynanır?</button><button data-git="istat">📊 İstatistikler</button><button data-git="ayar">⚙ Ayarlar</button></div>
 <p class="kunye">Tasarım: Paolo Mori &amp; Alessandro Zucchini · Çizim: Paul Mafayon<br>© Repos Production, 2025 · Kişisel, aile içi kullanım için dijital uyarlama</p>`);
 ekran('sec',`<h2>Harita seç</h2><div class="haritalar">${[['turnuva','Turnuva','turnuva2.jpg','7 madalya, kalp üsleri'],['sahil','Sahil','sahil.jpg','5 madalya, karakol ve iskeleler']].map(([k,a,r,n])=>`<button data-harita="${k}"><img src="img/${r}" alt=""><b>${a}</b><br><small>${n}</small></button>`).join('')}</div>${geri}`);
 ekran('rehber','');
-ekran('ayar',`<h2>Ayarlar</h2><div class="dizi"><button id="mtam">⛶ Tam ekran</button><button id="mhiz"></button></div><h3>İstatistik</h3><p id="ist"></p><div class="dizi"><button id="sifirla">İstatistiği sıfırla</button></div><br>${geri}`);
+ekran('ayar',`<h2>Ayarlar</h2><div class="dizi"><button id="mtam">⛶ Tam ekran</button><button id="mhiz"></button></div><br>${geri}`);
+ekran('istat',`<h2>İstatistikler</h2><div id="ist"></div><div class="dizi"><button id="sifirla">İstatistiği sıfırla</button><button data-git="ana">← Geri</button></div>`);
+document.head.insertAdjacentHTML('beforeend',`<style>
+#istat .kutu{max-width:520px}
+.ozet{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.ozet div{background:#0007;border:1px solid #ffffff26;border-radius:14px;padding:10px 4px}
+.ozet b{display:block;font-size:26px;color:#ffd45c}.ozet small{opacity:.75}
+.seviye{background:#0006;border-radius:12px;padding:8px 14px;margin-bottom:6px;text-align:left}
+.seviye p{display:flex;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:14px}.seviye i{font-style:normal;color:#ffd45c}
+.cubuk{height:6px;border-radius:99px;background:#ffffff1f;overflow:hidden}.cubuk span{display:block;height:100%;background:linear-gradient(90deg,#f2ad0c,#ffe27a)}
+#ist>small{display:block;opacity:.65}#istat .dizi{margin-top:12px;gap:8px}#istat .dizi button{font-size:16px;padding:10px}
+</style>`);
+function istatistikYaz(){const i=oku(),oran=z=>z.g+z.m?Math.round(100*z.g/(z.g+z.m)):0,yildizlar={zor:'★',uzman:'★★',efsane:'★★★'};
+const seviyeler=Object.entries(zorlukAd).map(([k,a])=>[k,a,i.z?.[k]||{g:0,m:0}]);
+const eski=i.g+i.m-seviyeler.reduce((t,[,,z])=>t+z.g+z.m,0);
+$('ist').innerHTML=`<div class="ozet">${[[i.g+i.m,'Maç'],[i.g,'Galibiyet'],[i.m,'Mağlubiyet'],[i.g+i.m?'%'+oran(i):'—','Kazanma']].map(([d,a])=>`<div><b>${d}</b><small>${a}</small></div>`).join('')}</div>${seviyeler.map(([k,a,z])=>`<div class="seviye"><p><b>${a} <i>${yildizlar[k]||''}</i></b><span>${z.g+z.m?`${z.g} galibiyet · ${z.m} mağlubiyet · %${oran(z)}`:'Henüz maç yok'}</span></p><div class="cubuk"><span style="width:${oran(z)}%"></span></div></div>`).join('')}${eski>0?`<small>${eski} eski maçın zorluğu kayıtlı değil; yalnız toplamda sayılır.</small>`:''}`}
 ekran('son',`<div class="levha"><div id="arma" aria-hidden="true"></div><h2 id="sonuc"></h2><div class="zorluk-rozet" id="son-zorluk"></div><p id="neden"></p><div id="skor"></div>
 <div class="dugmeler"><button class="altin" id="tekrar">Tekrar oyna</button><button data-git="ana">Ana menü</button></div></div>`);
 // Sonuç levhası: kazanan takımın rengini alır, madalyalar oyundaki yuvalar gibi dolar
@@ -194,8 +209,7 @@ function git(id){document.querySelectorAll('dialog[open]').forEach(d=>d.close())
 if(!id)return;
 if(id==='ana'){$('devam').hidden=!(oynandi&&s.win==null);vitrin()}
 if(id==='rehber'){$('rehber').firstChild.innerHTML=rehber();sayfaAc(0)}
-if(id==='ayar'){const i=oku(),sutun=[['Toplam',i],...Object.entries(zorlukAd).map(([k,a])=>[a,i.z?.[k]||{g:0,m:0}])];
-$('ist').innerHTML=`<table style="width:100%;max-width:436px;margin:auto;border-collapse:collapse;font-size:13px"><tr><td></td>${sutun.map(([a])=>`<th>${a}</th>`).join('')}</tr>${[['Galibiyet','g'],['Mağlubiyet','m']].map(([a,k])=>`<tr><th style="text-align:left">${a}</th>${sutun.map(([,z])=>`<td>${z[k]}</td>`).join('')}</tr>`).join('')}</table>`}
+if(id==='istat')istatistikYaz();
 $(id).showModal();$(id).scrollTop=0}
 function basla(k){oynandi=true;sayildi=null;git();haritaKur(HARITALAR[k])}
 
@@ -209,7 +223,7 @@ function hizYaz(){$('mhiz').textContent=HIZ<1?'⚡ Oyun hızı: Hızlı':'🐢 O
 let kayitliHiz=null;try{kayitliHiz=localStorage.getItem('tb-hiz')}catch{}
 HIZ=kayitliHiz==='hizli'?.55:1;hizYaz();
 $('mhiz').onclick=()=>{HIZ=HIZ<1?1:.55;try{localStorage.setItem('tb-hiz',HIZ<1?'hizli':'normal')}catch{}hizYaz()};
-$('sifirla').onclick=()=>{try{localStorage.removeItem('tb-ist')}catch{}git('ayar')};
+$('sifirla').onclick=()=>{try{localStorage.removeItem('tb-ist')}catch{}git('istat')};
 
 document.querySelector('.ust').insertAdjacentHTML('afterbegin','<span id="zorluk-etiket" aria-label="Zorluk seviyesi"></span><button data-git="ana" title="Ana menü" aria-label="Ana menü">☰</button>');
 $('zorluk-etiket').textContent=zorlukAd[ZORLUK];
