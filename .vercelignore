@@ -1,0 +1,7 @@
+# Vercel yalnizca oyun dosyalarini yayinlar; online sunucu Render'da calisir
+server.js
+package.json
+package-lock.json
+render.yaml
+node_modules
+test

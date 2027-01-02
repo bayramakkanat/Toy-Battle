@@ -108,8 +108,15 @@
     $('on-kod-yazi').textContent = kod;
   }
 
+  // Oyun Vercel'de sabit site olarak açılır; online sunucu Render'da durur
+  const SUNUCU = 'https://toy-battle-online.onrender.com';
+  const SABIT_SITE = location.hostname.endsWith('.vercel.app');
+  // Uyuyan sunucuyu oyuncu kod yazarken uyandırır
+  const sunucuUyandir = () => { if (SABIT_SITE) fetch(SUNUCU + '/health', { mode: 'no-cors' }).catch(() => {}); };
+
   function wsUrl() {
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return null;
+    if (SABIT_SITE) return SUNUCU.replace('https:', 'wss:');
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${proto}//${location.host}`;
   }
@@ -130,7 +137,7 @@
       return;
     }
     bekleyenIsler = [hazir];
-    durumYaz('Sunucuya bağlanılıyor…');
+    durumYaz(SABIT_SITE ? 'Sunucuya bağlanılıyor… (ilk bağlantı yarım dakika sürebilir)' : 'Sunucuya bağlanılıyor…');
     try {
       const ws = new WebSocket(url);
       ONLINE.ws = ws;
@@ -464,6 +471,7 @@
       durumYaz('');
       ekranLobi();
       git('online');
+      sunucuUyandir();
     };
   }
   $('on-kur').onclick = () => {
