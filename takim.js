@@ -123,6 +123,8 @@ b.insertAdjacentHTML('beforeend',`<span class="yildizlar" aria-hidden="true">${[
 document.head.insertAdjacentHTML('beforeend',`<style>
 /* Menü açıkken arkadaki oyun sayfası kaymıyor: fazladan kaydırma çubuğu çıkmaz */
 html:has(dialog.ekran[open]){overflow:hidden}
+/* Tam ekranda yukarıdaki tek başına yetmiyor: arkadaki oyun sayfası ekran boyunda kırpılır */
+html:has(dialog.ekran[open]) body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 #sec .kutu{max-width:1280px}
 #sec .sira{max-width:640px}
 #sec .sira [data-zorluk]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:68px;min-width:0;padding:4px 2px;line-height:1.1}
