@@ -250,15 +250,17 @@
     saatiCevir(yeniDurum);
     const onceRack0 = s ? s.rack[0].length : 0;
     const onceRack1 = s ? s.rack[1].length : 0;
+    // Iskartadan geri alınan karo desteden dağıtılmaz; kendi animasyonu var
+    const geri = p => (yeniDurum.geri?.p === p ? 1 : 0);
     s = yeniDurum;
     mode = yeniMode || 'play';
     sel = null;
-    for (let i = onceRack0; i < s.rack[0].length; i++) SES.cek(i - onceRack0);
+    for (let i = onceRack0; i < s.rack[0].length - geri(0); i++) SES.cek(i - onceRack0);
     if (s.rack[0].length > onceRack0 && typeof bekleyen !== 'undefined') {
-      bekleyen[0] += s.rack[0].length - onceRack0;
+      bekleyen[0] += s.rack[0].length - onceRack0 - geri(0);
     }
     if (s.rack[1].length > onceRack1 && typeof bekleyen !== 'undefined') {
-      bekleyen[1] += s.rack[1].length - onceRack1;
+      bekleyen[1] += s.rack[1].length - onceRack1 - geri(1);
     }
     if (s.win != null && typeof sayildi !== 'undefined') sayildi = s; // online oyun lokal istatistige yazilmasin? yazilsin isterse kaldirilabilir
     render();
