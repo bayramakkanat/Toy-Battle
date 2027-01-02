@@ -107,3 +107,51 @@ b.dataset.eski=b.textContent;b.textContent='Emin misin?';b.classList.add('onay')
 $('new').onclick=()=>{if(genisEkran.matches&&s.win==null&&!onayli($('new')))return;start()};
 const istSil=$('sifirla').onclick;
 $('sifirla').onclick=()=>{if(onayli($('sifirla')))istSil()};
+
+// ---- Tema: yazı tipleri ve ana menü düzeni ----
+document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+body,dialog{font-family:Nunito,'Segoe UI',system-ui,sans-serif}
+button,.ekran h2,.ekran h3,.sayfa h3,.zorluk-rozet,#zorluk-etiket,.seviye>b,.halka b{font-family:Fredoka,'Trebuchet MS',sans-serif}
+button{font-weight:600;letter-spacing:.2px}
+.ekran h2{font-weight:700}
+#ana h2{font-family:Fredoka,'Arial Black',sans-serif;font-weight:700}
+#ana .dizi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#ana .dizi>button{grid-column:1/-1;height:58px;font-size:20px;display:flex;align-items:center;justify-content:center;gap:10px}
+#ana .dizi>button[hidden]{display:none}
+#ana .dizi>.altin{height:70px;font-size:28px}
+#ana .dizi>:is([data-git=rehber],[data-git=istat],[data-git=ayar]){grid-column:auto;flex-direction:column;gap:4px;height:80px;padding:0 4px;font-size:15px}
+.simge{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>`);
+const simgeli=(b,yol,ad)=>{if(b)b.innerHTML=`<svg class="simge" viewBox="0 0 24 24" aria-hidden="true"><path d="${yol}"/></svg><span>${ad}</span>`};
+const anaDugme=k=>document.querySelector(`#ana [data-git="${k}"]`);
+simgeli(anaDugme('rehber'),'M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1zM12 6v14','Nasıl oynanır');
+simgeli(anaDugme('istat'),'M5 20v-7M12 20V4M19 20V9','İstatistikler');
+// Ayar simgesi: üç kaydırıcı
+simgeli(anaDugme('ayar'),'M4 6h10M18 6h2M16 4v4M4 12h2M10 12h10M8 10v4M4 18h10M18 18h2M16 16v4','Ayarlar');
+simgeli([...document.querySelectorAll('#ana .dizi button')].find(b=>b.textContent.includes('Online')),'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18','Online (2 Kişilik)');
+
+// ---- Tema: ara menülerde ortak panel ve sol üstte geri düğmesi ----
+document.head.insertAdjacentHTML('beforeend',`<style>
+:is(#sec,#rehber,#ayar,#istat,#online).ekran{padding-top:74px}
+:is(#sec,#rehber,#ayar,#istat,#online) .kutu{box-sizing:border-box;padding:18px 22px 22px;border-radius:28px;background:#101d33d9;border:2px solid #ffd45c55;box-shadow:0 24px 60px #000a}
+#ayar .kutu{max-width:520px}
+:is(#sec,#rehber,#ayar,#istat,#online) .kutu h2{margin:0 0 16px;font-size:clamp(30px,5vw,46px)}
+:is(#sec,#rehber,#ayar,#istat,#online) [data-git=ana]:not([hidden]){position:fixed;z-index:5;top:14px;left:18px;box-sizing:border-box;width:auto;height:48px;margin:0;padding:0 20px;font-size:17px}
+#ayar .kutu>br{display:none}
+@media(max-width:600px){:is(#sec,#rehber,#ayar,#istat,#online) .kutu{padding:14px 12px 16px;border-radius:20px}}
+@media(prefers-reduced-motion:no-preference){:is(#sec,#rehber,#ayar,#istat,#online)[open] .kutu{animation:temaBelir .22s ease-out}}
+@keyframes temaBelir{from{opacity:0}}
+</style>`);
+
+// ---- Telefon: rehber sayfaları kaydırmadan sığsın ----
+document.head.insertAdjacentHTML('beforeend',`<style>
+@media(max-width:600px){
+#rehber.ekran{padding:8px}
+#rehber .kutu{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+#rehber .kutu h2{height:48px;line-height:48px;margin:0 0 6px;padding-left:92px;font-size:22px;white-space:nowrap}
+#rehber [data-git=ana]:not([hidden]){top:8px;left:8px;padding:0 12px;font-size:15px}
+#rehber .sayfa{height:calc(100vh - 136px);height:calc(100dvh - 136px)}
+#rehber .gez{margin:8px 0 0}
+}
+</style>`);

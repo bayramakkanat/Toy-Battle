@@ -41,21 +41,27 @@ ekran('ana',`<h2>TOY BATTLE</h2><div class="vitrin"></div><div class="dizi">
 ekran('sec',`<h2>Harita seç</h2><div class="haritalar">${[['turnuva','Turnuva','turnuva2.jpg','7 madalya, kalp üsleri'],['sahil','Sahil','sahil.jpg','5 madalya, karakol ve iskeleler']].map(([k,a,r,n])=>`<button data-harita="${k}"><img src="img/${r}" alt=""><b>${a}</b><br><small>${n}</small></button>`).join('')}</div>${geri}`);
 ekran('rehber','');
 ekran('ayar',`<h2>Ayarlar</h2><div class="dizi"><button id="mtam">⛶ Tam ekran</button><button id="mhiz"></button></div><br>${geri}`);
-ekran('istat',`<h2>İstatistikler</h2><div id="ist"></div><div class="dizi"><button id="sifirla">İstatistiği sıfırla</button><button data-git="ana">← Geri</button></div>`);
+ekran('istat',`<h2>İstatistikler</h2><div id="ist"></div><div class="dizi"><button data-git="ana">← Geri</button><button id="sifirla">İstatistiği sıfırla</button></div>`);
 document.head.insertAdjacentHTML('beforeend',`<style>
-#istat .kutu{max-width:520px}
-.ozet{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
-.ozet div{background:#0007;border:1px solid #ffffff26;border-radius:14px;padding:10px 4px}
-.ozet b{display:block;font-size:26px;color:#ffd45c}.ozet small{opacity:.75}
-.seviye{background:#0006;border-radius:12px;padding:8px 14px;margin-bottom:6px;text-align:left}
-.seviye p{display:flex;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:14px}.seviye i{font-style:normal;color:#ffd45c}
-.cubuk{height:6px;border-radius:99px;background:#ffffff1f;overflow:hidden}.cubuk span{display:block;height:100%;background:linear-gradient(90deg,#f2ad0c,#ffe27a)}
-#ist>small{display:block;opacity:.65}#istat .dizi{margin-top:12px;gap:8px}#istat .dizi button{font-size:16px;padding:10px}
+#istat .kutu{max-width:660px}
+.ozet{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;margin-bottom:18px}
+.ozet>div{background:#0007;border:2px solid #ffffff26;border-radius:18px;padding:16px 4px}
+.ozet>div b{display:block;font-size:42px;line-height:1.1}.ozet .g{border-color:#6fd08c88}.ozet .g b{color:#6fd08c}.ozet .m{border-color:#ef6a5e88}.ozet .m b{color:#ef6a5e}
+.halka{display:grid;place-content:center;width:var(--boy);height:var(--boy);margin:auto;border-radius:50%;background:radial-gradient(closest-side,#101d33 76%,#0000 78% 99%,#0000),conic-gradient(#ffd45c calc(var(--p)*1%),#ffffff1f 0)}
+.halka b{font-size:calc(var(--boy)*.23);color:#ffd45c}.ozet .halka{--boy:clamp(118px,30vw,164px)}.ozet .halka small{opacity:.75}
+.seviyeler{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.seviye{box-sizing:border-box;width:calc((100% - 40px)/5);padding:12px 4px;border-radius:16px;background:#0007;border:2px solid #ffffff1f}
+.seviye.oynandi{border-color:#ffd45c80}.seviye>b{display:block;font-size:17px}
+.seviye .yildizlar{justify-content:center;margin:2px 0 8px}.seviye .yildizlar i{color:#ffffff26}.seviye .yildizlar i.dolu{color:#ffd45c}
+.seviye .halka{--boy:74px}.seviye p{margin:8px 0 0;font-size:20px;font-weight:800}.seviye p span{color:#6fd08c}.seviye p em{font-style:normal;color:#ef6a5e}.seviye p i{font-style:normal;opacity:.4;margin:0 6px}
+#ist>small{display:block;margin-top:10px;opacity:.65}#istat .dizi{flex-direction:row;margin-top:18px;gap:12px}#istat .dizi button{flex:1;font-size:16px}
+@media(max-width:600px){.ozet{gap:8px}.ozet>div b{font-size:30px}.seviye{width:calc((100% - 20px)/3)}}
 </style>`);
-function istatistikYaz(){const i=oku(),oran=z=>z.g+z.m?Math.round(100*z.g/(z.g+z.m)):0,yildizlar={zor:'★',uzman:'★★',efsane:'★★★'};
+function istatistikYaz(){const i=oku(),oran=z=>z.g+z.m?Math.round(100*z.g/(z.g+z.m)):0,yildizSayisi={zor:1,uzman:2,efsane:3};
+const halka=(z,alt='')=>`<div class="halka" style="--p:${oran(z)}"><b>${z.g+z.m?'%'+oran(z):'—'}</b>${alt}</div>`;
 const seviyeler=Object.entries(zorlukAd).map(([k,a])=>[k,a,i.z?.[k]||{g:0,m:0}]);
 const eski=i.g+i.m-seviyeler.reduce((t,[,,z])=>t+z.g+z.m,0);
-$('ist').innerHTML=`<div class="ozet">${[[i.g+i.m,'Maç'],[i.g,'Galibiyet'],[i.m,'Mağlubiyet'],[i.g+i.m?'%'+oran(i):'—','Kazanma']].map(([d,a])=>`<div><b>${d}</b><small>${a}</small></div>`).join('')}</div>${seviyeler.map(([k,a,z])=>`<div class="seviye"><p><b>${a} <i>${yildizlar[k]||''}</i></b><span>${z.g+z.m?`${z.g} galibiyet · ${z.m} mağlubiyet · %${oran(z)}`:'Henüz maç yok'}</span></p><div class="cubuk"><span style="width:${oran(z)}%"></span></div></div>`).join('')}${eski>0?`<small>${eski} eski maçın zorluğu kayıtlı değil; yalnız toplamda sayılır.</small>`:''}`}
+$('ist').innerHTML=`<div class="ozet"><div class="g"><b>${i.g}</b>Galibiyet</div>${halka(i,`<small>${i.g+i.m} maç</small>`)}<div class="m"><b>${i.m}</b>Mağlubiyet</div></div><div class="seviyeler">${seviyeler.map(([k,a,z])=>`<div class="seviye${z.g+z.m?' oynandi':''}"><b>${a}</b><div class="yildizlar" aria-label="${yildizSayisi[k]||0} yıldız">${[0,1,2].map(n=>`<i class="${n<(yildizSayisi[k]||0)?'dolu':''}">★</i>`).join('')}</div>${halka(z)}<p title="Galibiyet – mağlubiyet"><span>${z.g}</span><i>–</i><em>${z.m}</em></p></div>`).join('')}</div>${eski>0?`<small>${eski} eski maçın zorluğu kayıtlı değil; yalnız toplamda sayılır.</small>`:''}`}
 ekran('son',`<div class="levha"><div id="arma" aria-hidden="true"></div><h2 id="sonuc"></h2><div class="zorluk-rozet" id="son-zorluk"></div><p id="neden"></p><div id="skor"></div>
 <div class="dugmeler"><button class="altin" id="tekrar">Tekrar oyna</button><button data-git="ana">Ana menü</button></div></div>`);
 // Sonuç levhası: kazanan takımın rengini alır, madalyalar oyundaki yuvalar gibi dolar
