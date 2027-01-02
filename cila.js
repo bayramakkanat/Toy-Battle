@@ -23,9 +23,9 @@ try {
   if (k && typeof k === 'object') for (const [id] of EFEKT_LISTE) if (typeof k[id] === 'boolean') EFEKT[id] = k[id];
 } catch {}
 
-const ayarH3 = $('ayar')?.querySelector('h3');
-if (ayarH3) {
-  ayarH3.insertAdjacentHTML('beforebegin', `<h3>Efektler ve ipuçları</h3><div class="dizi" id="efektler">${EFEKT_LISTE.map(([id, ad]) => `<button data-efekt="${id}"></button>`).join('')}</div>`);
+const ayarDizi = $('mhiz')?.closest('.dizi');
+if (ayarDizi) {
+  ayarDizi.insertAdjacentHTML('afterend', `<h3>Efektler ve ipuçları</h3><div class="dizi" id="efektler">${EFEKT_LISTE.map(([id, ad]) => `<button data-efekt="${id}"></button>`).join('')}</div>`);
   const efektYaz = () => $('efektler').querySelectorAll('button').forEach(b => {
     const id = b.dataset.efekt, ad = EFEKT_LISTE.find(x => x[0] === id)[1], on = EFEKT[id];
     b.textContent = `${ad}: ${on ? 'Açık' : 'Kapalı'}`;
