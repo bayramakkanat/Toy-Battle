@@ -194,7 +194,8 @@ function git(id){document.querySelectorAll('dialog[open]').forEach(d=>d.close())
 if(!id)return;
 if(id==='ana'){$('devam').hidden=!(oynandi&&s.win==null);vitrin()}
 if(id==='rehber'){$('rehber').firstChild.innerHTML=rehber();sayfaAc(0)}
-if(id==='ayar'){const i=oku();$('ist').innerHTML=`<b>Toplam: ${i.g} galibiyet · ${i.m} mağlubiyet</b>`+Object.entries(zorlukAd).map(([k,a])=>{const z=i.z?.[k]||{g:0,m:0};return`<br>${a}: ${z.g} galibiyet · ${z.m} mağlubiyet`}).join('')}
+if(id==='ayar'){const i=oku(),sutun=[['Toplam',i],...Object.entries(zorlukAd).map(([k,a])=>[a,i.z?.[k]||{g:0,m:0}])];
+$('ist').innerHTML=`<table style="width:100%;max-width:436px;margin:auto;border-collapse:collapse;font-size:13px"><tr><td></td>${sutun.map(([a])=>`<th>${a}</th>`).join('')}</tr>${[['Galibiyet','g'],['Mağlubiyet','m']].map(([a,k])=>`<tr><th style="text-align:left">${a}</th>${sutun.map(([,z])=>`<td>${z[k]}</td>`).join('')}</tr>`).join('')}</table>`}
 $(id).showModal();$(id).scrollTop=0}
 function basla(k){oynandi=true;sayildi=null;git();haritaKur(HARITALAR[k])}
 
