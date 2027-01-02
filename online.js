@@ -109,7 +109,7 @@
   }
 
   // Oyun Vercel'de sabit site olarak açılır; online sunucu Render'da durur
-  const SUNUCU = 'https://toy-battle-online.onrender.com';
+  const SUNUCU = 'https://toy-battle-enuh.onrender.com';
   const SABIT_SITE = location.hostname.endsWith('.vercel.app');
   // Uyuyan sunucuyu oyuncu kod yazarken uyandırır
   const sunucuUyandir = () => { if (SABIT_SITE) fetch(SUNUCU + '/health', { mode: 'no-cors' }).catch(() => {}); };
