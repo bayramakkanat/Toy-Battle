@@ -79,22 +79,26 @@ const bekleyenBot=bot;
 bot=function(){if($('ilk').open||performance.now()<dagitimBitis){const g=gen;setTimeout(()=>g===gen&&bot(),200);return}bekleyenBot()};
 
 // Iskartadan geri alınan asker: ıskartadan yükselir, yüzünü gösterip ıstakaya uçar
+// Iskartada tıklanan karonun yeri: uçuş oradan başlar
+let geriYeri=null;
+$('iskarta').addEventListener('click',e=>{const b=e.target.closest('button[data-i]'),r=b?.getBoundingClientRect();geriYeri=r?.width?r:null},true);
 function geriAlAnim({p,v}){
+const tiklanan=p?null:geriYeri;geriYeri=null;
 let kaynak=document.querySelectorAll('#iskarta .taslar')[p?0:1];
 const hedef=$(p?'rakip':'rack').lastElementChild;
 // Mobilde ıskarta kutusu gizli: destenin yanındaki ıskarta yığınından çık
 const mobil=!kaynak?.getBoundingClientRect().width;
 if(mobil)kaynak=document.querySelector(`#deste button[data-isk-p="${p}"]`);
 if(!kaynak||!hedef)return;
-const a=kaynak.getBoundingClientRect(),b=hedef.getBoundingClientRect(),w=b.width,h=w*4/3;
+const a=tiklanan||kaynak.getBoundingClientRect(),b=hedef.getBoundingClientRect(),w=b.width,h=w*4/3;
 const e=document.createElement('div');
 e.style.cssText=`position:fixed;z-index:30;pointer-events:none;left:${b.left}px;top:${b.top+(b.height-h)/2}px;width:${w}px;height:${h}px;filter:drop-shadow(0 0 12px #ffd45c)`;
 e.innerHTML=tile(v,p,'width="100%" height="100%"');
 document.body.append(e);hedef.style.visibility='hidden';
-const dx=a.left+(mobil?a.width/2:24)-(b.left+w/2),dy=a.top+a.height/2-(b.top+b.height/2),k=46/w,buyuk=Math.max(1.4,110/w);
-// Büyütülmüş karo ekranın üstünden taşmasın (mobilde rakip ıskartası en üstte)
-const gy=Math.max(dy,h*buyuk/2+4-(b.top+b.height/2));
-const goster=`translate(${dx+(mobil?0:60)}px,${gy}px) scale(${buyuk})`;
+const dx=a.left+a.width/2-(b.left+w/2),dy=a.top+a.height/2-(b.top+b.height/2),k=tiklanan?a.width/w:46/w,buyuk=Math.max(1.25,90/w);
+// Deste tarafına sapmaz: olduğu yerde hafif yükselir, sonra düz çizgide ıstakaya gider
+const gy=Math.max(dy-24,h*buyuk/2+4-(b.top+b.height/2));
+const goster=`translate(${dx}px,${gy}px) scale(${buyuk})`;
 e.animate([
 {transform:`translate(${dx}px,${dy}px) scale(${k})`},
 {transform:goster,offset:.3},
