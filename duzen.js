@@ -97,3 +97,13 @@ if(k==='ana')git('ana')});
 let infoSure;
 new MutationObserver(()=>{clearTimeout(infoSure);const t=$('info').textContent;
 if(t&&!t.includes('koptu'))infoSure=setTimeout(()=>{if($('info').textContent===t)$('info').textContent=''},4000)}).observe($('info'),{childList:true,characterData:true,subtree:true});
+
+// Geri alınamayan düğmeler iki tıklama ister (3 saniye içinde)
+document.head.insertAdjacentHTML('beforeend',`<style>body .ust button.onay:not([hidden]){width:auto;padding:0 12px;font-size:14px;white-space:nowrap}</style>`);
+const onayGeri=b=>{b.textContent=b.dataset.eski;delete b.dataset.eski;b.classList.remove('onay')};
+function onayli(b){if(b.dataset.eski!=null){clearTimeout(b.onaySure);onayGeri(b);return true}
+b.dataset.eski=b.textContent;b.textContent='Emin misin?';b.classList.add('onay');b.onaySure=setTimeout(()=>onayGeri(b),3000);return false}
+// Yeni oyun: yalnız süren oyunda sorulur. Telefonda ☰ menüsü zaten soruyor
+$('new').onclick=()=>{if(genisEkran.matches&&s.win==null&&!onayli($('new')))return;start()};
+const istSil=$('sifirla').onclick;
+$('sifirla').onclick=()=>{if(onayli($('sifirla')))istSil()};

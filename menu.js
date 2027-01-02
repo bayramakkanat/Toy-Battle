@@ -71,17 +71,17 @@ function sonucYaz(o,kale){const w=o.win;
 $('son').classList.toggle('kayip',!!w);
 $('sonuc').textContent=w?'Bilgisayar kazandı':'Kazandın!';
 $('son-zorluk').textContent=zorlukAd[ZORLUK]+' mod';
-$('neden').textContent=kale?(w?'Karargâhın ele geçirildi.':'Rakip karargâhı ele geçirdin.'):o.med[w]>=GOAL?(w?'Bilgisayar madalya hedefine ulaştı.':'Madalya hedefine ulaştın.'):o.med[0]===o.med[1]?'Hamle kalmadı, madalyalar eşitti.':'Hamle kalmadı, madalyası çok olan kazandı.';
+$('neden').textContent=kale?(w?'Karargâhın ele geçirildi.':'Rakip karargâhı ele geçirdin.'):o.med[w]>=GOAL?(w?'Bilgisayar madalya hedefine ulaştı.':'Madalya hedefine ulaştın.'):o.med[0]===o.med[1]?(w?'Madalyalar eşitti; hamle yapamadığın için kaybettin.':'Madalyalar eşitti; bilgisayar hamle yapamadığı için kazandın.'):'Hamle kalmadı, madalyası çok olan kazandı.';
 // Karargâhla bitişte oyunu bitiren asker, diğerlerinde büyük madalya
-// Haritadaki yıldızın aynısı
-const yildiz=()=>`<svg class="yil" viewBox="-1.92 -1.92 3.84 3.84">${madalyon(0,0,2.1)}</svg>`;
+// Şeritteki madalyonla aynı vektör çizim
+const yildiz=()=>`<svg class="yil" viewBox="0 0 100 100">${madalyonNet(50,50,50)}</svg>`;
 $('arma').innerHTML=kale?tile(topOf(o,HQ[1-w]).v,w):yildiz();
 // Her satır haritadaki şeridin kendi yarısıdır (yatay): solda büyük hedef rozeti, sağa doğru dolar.
 const satirSerit=p=>{const kirmizi=p^TAKIM,bes=GOAL===5,boy=bes?5152:5880,orta=bes?2579:2934,img=`img/madalya${bes?5:''}.png`;
 const yuva=kirmizi?(bes?[676,1149,1625,2099]:YUVA[0]):(bes?[4475,3996,3523,3047]:YUVA[1]);
 // X: rozet ucundan uzaklık
 const X=v=>kirmizi?v:boy-v;
-const dolu=[...yuva,orta].slice(0,Math.min(o.med[p],GOAL)).map((v,i)=>`<g class="f" style="animation-delay:${.3+i*.07}s">${madalyon(X(v),276,160)}</g>`).join('');
+const dolu=[...yuva,orta].slice(0,Math.min(o.med[p],GOAL)).map((v,i)=>`<g class="f" style="animation-delay:${.3+i*.07}s">${madalyonNet(X(v),276,160)}</g>`).join('');
 // Şerit tek parçadır: rozet ucu şeridin devamı olarak yatar, yalnız ortasındaki yıldız dik çevrilir.
 // Sağ uçta sarı dairenin kendi renkli yarısı aynalanır, karşı takımın rengi görünmez.
 const resim=`<image href="${img}" width="552" height="${boy}" transform="${kirmizi?'translate(0 552) rotate(-90)':`translate(${boy} 0) rotate(90)`}"/>`;
@@ -152,7 +152,7 @@ const sira=(...x)=>`<div class="sira">${x.join('')}</div>`;
 const askerler=(a,b)=>`<div class="iki">${T.slice(a,b).map((t,i)=>satir(tile(a+i,0),`${t[1]} (${a+i||'joker'})`,t[2])).join('')}</div>`;
 // Turnuva haritasından bir bölge: 5 üs de senin, ortadaki 3 madalya senin olur. [asker, x, y]
 // 3 madalya haritadaki yerinden (çizginin üstünden) temizlenip bölgenin ortasına çizilir
-const madalya=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd21f" stroke="#6a4a00" stroke-width="${r*.18}"/><text x="${x}" y="${y+r*.45}" font-size="${r*1.3}" text-anchor="middle" fill="#8a5600">★</text>`;
+const madalya=(x,y,r)=>madalyonNet(x,y,r); // oyundakiyle aynı madalyon
 const sil=[119.37,124.7,130.1].map((y,i)=>`<clipPath id="rsil${i}"><circle cx="51" cy="${y}" r="2.5"/></clipPath><image href="img/turnuva2.jpg" x="5.2" width="100" height="166.7" clip-path="url(#rsil${i})"/>`).join('');
 const bolge=()=>`<div style="position:relative;width:min(210px,27vh);margin:8px auto">
 <svg viewBox="10 72 82 90" style="display:block;width:100%;border-radius:14px"><image href="img/turnuva2.jpg" width="100" height="166.7"/>${sil}
@@ -194,7 +194,7 @@ function git(id){document.querySelectorAll('dialog[open]').forEach(d=>d.close())
 if(!id)return;
 if(id==='ana'){$('devam').hidden=!(oynandi&&s.win==null);vitrin()}
 if(id==='rehber'){$('rehber').firstChild.innerHTML=rehber();sayfaAc(0)}
-if(id==='ayar'){const i=oku();$('ist').textContent=`Galibiyet: ${i.g} · Mağlubiyet: ${i.m}`}
+if(id==='ayar'){const i=oku();$('ist').innerHTML=`<b>Toplam: ${i.g} galibiyet · ${i.m} mağlubiyet</b>`+Object.entries(zorlukAd).map(([k,a])=>{const z=i.z?.[k]||{g:0,m:0};return`<br>${a}: ${z.g} galibiyet · ${z.m} mağlubiyet`}).join('')}
 $(id).showModal();$(id).scrollTop=0}
 function basla(k){oynandi=true;sayildi=null;git();haritaKur(HARITALAR[k])}
 
@@ -217,7 +217,7 @@ $('soru').onclick=()=>{git('rehber');$('rehber').querySelector('[data-git]').onc
 const menuCiz=render;
 render=function(){menuCiz();
 if($('ana').open)vitrin(); // karo görselleri yüklenince yenilenir
-if(oynandi&&s.win!=null&&sayildi!==s){sayildi=s;const i=oku();i[s.win?'m':'g']++;try{localStorage.setItem('tb-ist',JSON.stringify(i))}catch{}
+if(oynandi&&s.win!=null&&sayildi!==s){sayildi=s;const i=oku(),son=s.win?'m':'g';i[son]++;i.z=i.z||{};i.z[ZORLUK]=i.z[ZORLUK]||{g:0,m:0};i.z[ZORLUK][son]++;try{localStorage.setItem('tb-ist',JSON.stringify(i))}catch{}
 const o=s,kale=topOf(o,HQ[1-o.win])?.p===o.win; // karargah ele geçirildiyse beklenecek madalya uçuşu yok
 setTimeout(()=>{if(s!==o)return;sonucYaz(o,kale);git('son')},kale?1200:2800)}};
 // Ana menünün sağ üstünde tam ekran simgesi (tarayıcı desteklemiyorsa gizlenir)

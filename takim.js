@@ -56,7 +56,7 @@ nota(170,2.4,.2,.6,'sine',60);[1047,1319,1568].forEach((f,i)=>nota(f,2.45+i*.07,
 ekran('ilk','');
 let gorulen=null,ilkSure=null;
 function ilkAc(){
-$('ilk').firstChild.innerHTML=`<div class="para" style="--son:${s.turn?1980:1800}deg" aria-hidden="true"><i>${arka(0)}</i><i>${arka(1)}</i></div><h2>${s.turn?'Bilgisayar başlıyor':'Sen başlıyorsun'}</h2><p>${s.turn^TAKIM?'Kırmızı':'Mavi'} takım üste geldi.</p>`;
+$('ilk').firstChild.innerHTML=`<div class="para" style="--son:${s.turn?1980:1800}deg" aria-hidden="true"><i>${arka(0)}</i><i>${arka(1)}</i></div><h2>${s.turn?'Bilgisayar başlıyor':'Sen başlıyorsun'}</h2><p>${s.turn^TAKIM?'Kırmızı':'Mavi'} takım üste geldi.</p><small class="gec">Geçmek için tıkla veya dokun</small>`;
 $('ilk').showModal();document.body.classList.add('bekle');
 // Dönüş, askerlerin dağıtımı gibi Windows animasyon ayarından bağımsız çalışır
 const son=s.turn?1980:1800;

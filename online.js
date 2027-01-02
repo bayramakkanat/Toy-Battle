@@ -429,7 +429,7 @@
             ? (o.win ? 'Karargâhın ele geçirildi.' : 'Rakip karargâhı ele geçirdin.')
             : o.med[o.win] >= GOAL
               ? (o.win ? 'Rakip madalya hedefine ulaştı.' : 'Madalya hedefine ulaştın.')
-              : o.med[0] === o.med[1] ? 'Hamle kalmadı, madalyalar eşitti.' : 'Hamle kalmadı, madalyası çok olan kazandı.';
+              : o.med[0] === o.med[1] ? (o.win ? 'Madalyalar eşitti; hamle yapamadığın için kaybettin.' : 'Madalyalar eşitti; rakip hamle yapamadığı için kazandın.') : 'Hamle kalmadı, madalyası çok olan kazandı.';
           const skorDivler = $('skor').querySelectorAll('b');
           if (skorDivler[1]) skorDivler[1].textContent = 'Rakip';
           git('son');

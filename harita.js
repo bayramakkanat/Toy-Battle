@@ -38,6 +38,9 @@ const madalyon=(x,y,r)=>{const m=HARITALAR[$('harita').value];
 if(!m||!m.img)return`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd21f" stroke="#46566a" stroke-width="${r*.25}"/>`;
 const[sx,sy]=m.ad==='sahil'?[37.23,28.47]:[50.87,37.64],R=1.38,id=`mdl-${m.ad}-${++mdlSeq}`;
 return`<g transform="translate(${x} ${y}) scale(${r/R}) translate(${-sx} ${-sy})"><clipPath id="${id}"><circle cx="${sx}" cy="${sy}" r="${R}"/></clipPath><image href="img/${m.img}" width="100" height="166.7" clip-path="url(#${id})"/></g>`};
+// Vektör madalyon (şerit, uçan madalya, sonuç ekranı): her boyutta net. r: dış yarıçap
+document.body.insertAdjacentHTML('beforeend',`<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><linearGradient id="mdl-halka" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c9ced3"/><stop offset="1" stop-color="#5f666e"/></linearGradient><linearGradient id="mdl-altin" x1="0" y1="0" x2="0" y2="1"><stop offset=".15" stop-color="#fff45a"/><stop offset=".9" stop-color="#ffa000"/></linearGradient></defs></svg>`);
+const madalyonNet=(x,y,r)=>`<g transform="translate(${x} ${y}) scale(${r/50}) translate(-50 -50)"><circle cx="50" cy="50" r="50" fill="url(#mdl-halka)"/><circle cx="50" cy="50" r="42" fill="#5b626b" stroke="#444a52" stroke-width="2"/><path d="M50 10L61.5 35.5 89 38.5 68.5 57.5 74.5 85 50 71 25.5 85 31.5 57.5 11 38.5 38.5 35.5Z" fill="url(#mdl-altin)" stroke="#4a3a10" stroke-width="4" stroke-linejoin="round"/><path d="M50 18L41.5 38.5 21 41" fill="none" stroke="#fffbd0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>`;
 function bosYuvalar(){const m=HARITALAR[$('harita').value];
 return MED.map((list,i)=>list.map(([x,y],j)=>{
 if(s.claim[i]==null)return madalyon(x,y,YILDIZ_R);

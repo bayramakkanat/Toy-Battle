@@ -70,7 +70,7 @@ let h2=sinir.slice(1).map((b,i)=>{const a=sinir[i],pay=b<boy?3:0;
 return`<svg x="${x}" y="${y+(a+ek*(i>>1))*k}" width="${w}" height="${(b-a+(i%2?ek:0)+pay)*k}" viewBox="0 ${a} 552 ${b-a+pay}" preserveAspectRatio="none"><image href="img/madalya${bes?5:''}.png" width="552" height="${boy}"/></svg>`}).join('');
 const ustte=document.body.classList.contains('ustten'); // online Sahil misafiri üstten oynar
 for(const p of[0,1]){const yer=yuva[(p?0:1)^ustte],m=s.med[p];
-h2+=[...yer,orta].slice(0,Math.min(m,GOAL)).map(yy=>madalyon(x+276*k,yeri(yy),160*k)).join('');
+h2+=[...yer,orta].slice(0,Math.min(m,GOAL)).map(yy=>madalyonNet(x+276*k,yeri(yy),160*k)).join('');
 if(m>=GOAL)h2+=disk(orta,190,`fill="none" stroke="#fff27a" stroke-width="${50*k}"`)}
 // Haritadaki hedef rozetleri: resimdeki küçük rozetin üstüne şeridin rozeti aynı boyda çizilir.
 // mx: rozetlerin haritadaki yatay merkezi [üst, alt]. Online misafirde harita 180° döndüğü için yer değiştirir.
@@ -79,7 +79,7 @@ if(TUR){const mx=bes?[57.1,53]:[70.2,31],don=window.ONLINE?.aktif&&ONLINE.koltuk
 const rozet=[[0,'M0 0H552V235L276 365L0 235Z'],[boy-365,`M0 ${boy-240}C60 ${boy-330} 170 ${boy-365} 276 ${boy-365}S492 ${boy-330} 552 ${boy-240}V${boy}H0Z`]];
 $('map').querySelector(':scope>image')?.insertAdjacentHTML('afterend',xs.map((cx,i)=>{const[yy,yol]=rozet[i];
 return`<svg x="${cx-w/2}" y="${i?166.7-365*k:0}" width="${w}" height="${365*k}" viewBox="0 ${yy} 552 365"><clipPath id="rozet${i}"><path d="${yol}"/></clipPath><image href="img/madalya${bes?5:''}.png" width="552" height="${boy}" clip-path="url(#rozet${i})"/></svg>`}).join(''))}
-$('map').insertAdjacentHTML('beforeend',`<g><title>Madalya: sen ${s.med[0]}, bilgisayar ${s.med[1]} (hedef ${GOAL})</title>${h2}</g>`)}
+$('map').insertAdjacentHTML('beforeend',`<g><title>Madalya: sen ${s.med[0]}, ${window.ONLINE?.aktif?'rakip':'bilgisayar'} ${s.med[1]} (hedef ${GOAL})</title>${h2}</g>`)}
 const oncekiCiz=render;
 render=function(){oncekiCiz();if(serit)seritCiz()};
 const seritResmi=new Image();
